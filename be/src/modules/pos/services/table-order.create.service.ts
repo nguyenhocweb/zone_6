@@ -6,6 +6,8 @@ import { BadRequestError, ForbiddenError, NotFoundError } from '../../../core/er
 import { emitPosEvent } from '../socket/pos.socket.js';
 import { emitTableEvent } from '../../admin_he_thong/table/socket/table.socket.js';
 import { dispatchRoleNotifications } from '../../shared/notifications/services/notification.dispatcher.js';
+import { PayOSPaymentService } from '../../admin_he_thong/payos/services/payos-payment.service.js';
+import { calculateOrderVatForStore } from '../utils/vat-calculator.util.js';
 
 export interface CreateTableOrderPayload {
   token: string;
@@ -15,6 +17,7 @@ export interface CreateTableOrderPayload {
   customerPhone?: string;
   deviceId?: string;
   deviceName?: string;
+  customerIp?: string;
   items: Array<{
     recipeId: string;
     name: string;
@@ -85,6 +88,34 @@ export class TableOrderCreateService {
     const seq = String(countToday + 1).padStart(4, '0');
     const orderCode = `Z6-${storeCode}-${dateStr}-${seq}`;
 
+    // Tính thuế VAT theo cấu hình chi nhánh & ca hiện tại
+    const discountAmount = Number(dto.discountAmount || 0);
+    const taxableAmount = Math.max(0, Number(dto.totalAmount || 0) - discountAmount);
+    const { vatRate, vatAmount } = await calculateOrderVatForStore({
+      storeDoc: storeConfig as any,
+      taxableAmount,
+    });
+    const calculatedFinalAmount = taxableAmount + vatAmount;
+
+    // Với phương thức VietQR: Đăng ký Payment Request trên PayOS để bắt Webhook / Polling chính xác
+    let payosData: any = null;
+    const effectivePaymentMethod = dto.paymentMethod || 'VIETQR';
+    if (effectivePaymentMethod === 'VIETQR') {
+      try {
+        const payosPaymentService = new PayOSPaymentService();
+        const numericOrderCode = Number(Date.now().toString().slice(-9));
+        const cleanDesc = `Z6 ${seq}`;
+        payosData = await payosPaymentService.createPaymentLink({
+          orderCode: numericOrderCode,
+          amount: calculatedFinalAmount,
+          description: cleanDesc,
+          expiredAt: Math.floor(Date.now() / 1000) + 600,
+        });
+      } catch {
+        // Dự phòng nếu lỗi mạng hoặc chưa cấu hình PayOS
+      }
+    }
+
     const formattedItems: IOrderItem[] = dto.items.map((it) => ({
       recipeId: it.recipeId,
       name: it.name,
@@ -106,16 +137,23 @@ export class TableOrderCreateService {
       customer_phone: dto.customerPhone || null,
       device_id: dto.deviceId || null,
       device_name: dto.deviceName || null,
+      customer_ip: dto.customerIp || null,
       order_source: 'CUSTOMER_TABLE_QR',
       customer_lat: dto.customerLat,
       customer_lng: dto.customerLng,
       distance_meters: distanceMeters,
       items: formattedItems,
       total_amount: dto.totalAmount,
-      discount_amount: dto.discountAmount || 0,
-      final_amount: dto.finalAmount,
-      payment_method: dto.paymentMethod || 'VIETQR',
+      discount_amount: discountAmount,
+      vat_rate: vatRate,
+      vat_amount: vatAmount,
+      final_amount: calculatedFinalAmount,
+      payment_method: effectivePaymentMethod,
       payment_status: 'PENDING',
+      payos_order_code: payosData?.orderCode,
+      payos_payment_link_id: payosData?.paymentLinkId,
+      payos_qr_code: payosData?.qrCode,
+      payos_checkout_url: payosData?.checkoutUrl,
       created_by_name: `Khách Bàn ${table.table_number} (QR)`,
     });
 

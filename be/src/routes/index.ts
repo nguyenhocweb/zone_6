@@ -21,6 +21,7 @@ import { createTableRouter } from '../modules/admin_he_thong/table/routes/table.
 import { createPayOSRouter } from '../modules/admin_he_thong/payos/routes/payos.routes.js';
 import { createCloudinaryRouter } from '../modules/shared/cloudinary/routes/cloudinary.routes.js';
 import { createReviewRouter } from '../modules/reviews/routes/review.routes.js';
+import { createAdminAnalyticsRouter } from '../modules/admin_he_thong/analytics/routes/analytics.routes.js';
 
 export function createApiRouter(zaloService: ZaloService): Router {
   const router = Router();
@@ -110,6 +111,10 @@ export function createApiRouter(zaloService: ZaloService): Router {
   // 8e. Phân hệ Đánh Giá Chi Nhánh (Public Email OTP & Quản Lý/Admin Phản Hồi)
   router.use('/v1/reviews', createReviewRouter());
   router.use('/reviews', createReviewRouter());
+
+  // 8f. Dashboard Báo Cáo & Thống Kê Toàn Chuỗi (Độc quyền Admin Hệ Thống)
+  router.use('/v1/admin/analytics', createAdminAnalyticsRouter());
+  router.use('/admin/analytics', createAdminAnalyticsRouter());
 
   // 9. Phân hệ Zalo Integration (Cả v1 lẫn root zalo)
   const zaloRouter = createZaloRouter(zaloService);

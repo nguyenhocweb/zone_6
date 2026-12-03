@@ -247,9 +247,8 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({ isOpen, onCl
             onChange={(url) => setValue("image_url", url, { shouldDirty: true })}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Địa chỉ thực tế lấy từ GPS */}
-            <div className="sm:col-span-2 space-y-1.5">
+          {/* Địa chỉ thực tế lấy từ GPS */}
+          <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                   <span>Địa chỉ cụ thể</span>
@@ -278,12 +277,13 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({ isOpen, onCl
                 />
                 <FiMapPin className="absolute left-3 top-3.5 w-3.5 h-3.5 text-stone-400 dark:text-stone-400" />
               </div>
-              {errors.address && (
-                <p className="text-xs text-rose-500">{errors.address.message}</p>
-              )}
-            </div>
+            {errors.address && (
+              <p className="text-xs text-rose-500">{errors.address.message}</p>
+            )}
+          </div>
 
-            {/* Số điện thoại */}
+          {/* Số điện thoại & Email */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-stone-700 dark:text-stone-300">
                 Số điện thoại
@@ -296,6 +296,21 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({ isOpen, onCl
                 />
                 <FiPhone className="absolute left-3 top-3.5 w-3.5 h-3.5 text-stone-400 dark:text-stone-400" />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                Email chi nhánh
+              </label>
+              <input
+                type="email"
+                {...register("email")}
+                placeholder="VD: cn1@gocaphe.vn"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 text-xs sm:text-sm text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
+              />
+              {errors.email && (
+                <p className="text-xs text-rose-500">{errors.email.message}</p>
+              )}
             </div>
           </div>
 

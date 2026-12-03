@@ -116,4 +116,43 @@ export class PayOSPaymentService {
       return null;
     }
   }
+
+  /**
+   * Chủ động truy vấn trạng thái giao dịch từ PayOS API (dự phòng khi chạy localhost hoặc webhook chưa kịp về)
+   */
+  async getPaymentLinkInfo(orderCode: number): Promise<{
+    status: string;
+    amount: number;
+    amountPaid: number;
+    amountRemaining: number;
+  } | null> {
+    const config = await this.payosRepo.findDefault();
+    if (!config || !config.is_active) return null;
+
+    const clientId = (config as any).client_id?.trim();
+    const apiKey = (config as any).api_key?.trim();
+    if (!clientId || !apiKey) return null;
+
+    try {
+      const res = await fetch(`https://api-merchant.payos.vn/v2/payment-requests/${orderCode}`, {
+        method: 'GET',
+        headers: {
+          'x-client-id': clientId,
+          'x-api-key': apiKey,
+        },
+      });
+      const json = (await res.json()) as any;
+      if (json && json.code === '00' && json.data) {
+        return {
+          status: String(json.data.status || ''),
+          amount: Number(json.data.amount || 0),
+          amountPaid: Number(json.data.amountPaid || 0),
+          amountRemaining: Number(json.data.amountRemaining || 0),
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
 }

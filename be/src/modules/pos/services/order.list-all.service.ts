@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { OrderModel, IOrder } from '../models/order.model.js';
 
 export interface OrderListFilter {
-  store_id: string;
+  store_id?: string | string[];
   startDate?: string;
   endDate?: string;
   shift_id?: string;
@@ -33,12 +33,24 @@ export interface OrderListResult {
 
 export class OrderListAllService {
   async execute(filter: OrderListFilter): Promise<OrderListResult> {
+    const storeFilter: Record<string, any> = {};
+    if (Array.isArray(filter.store_id)) {
+      const validIds = filter.store_id
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+      if (validIds.length > 0) {
+        storeFilter.store_id = { $in: validIds };
+      }
+    } else if (filter.store_id && mongoose.Types.ObjectId.isValid(filter.store_id)) {
+      storeFilter.store_id = new mongoose.Types.ObjectId(filter.store_id);
+    }
+
     // Tự động quét và đánh dấu hủy các đơn tiền mặt tại bàn quá 30 phút chưa thu tiền
     try {
       const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
       await OrderModel.updateMany(
         {
-          store_id: new mongoose.Types.ObjectId(filter.store_id),
+          ...storeFilter,
           payment_method: 'CASH',
           payment_status: 'PENDING',
           created_at: { $lt: thirtyMinsAgo },
@@ -56,7 +68,7 @@ export class OrderListAllService {
     }
 
     const query: any = {
-      store_id: new mongoose.Types.ObjectId(filter.store_id),
+      ...storeFilter,
     };
 
     if (filter.startDate || filter.endDate) {

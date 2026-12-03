@@ -5,6 +5,7 @@ export const storeCreateSchema = z.object({
   store_code: z.string().trim().optional(),
   address: z.string().min(3, 'Địa chỉ chi nhánh phải từ 3 ký tự trở lên'),
   phone: z.string().trim().optional().nullable(),
+  email: z.string().trim().email('Email chi nhánh không hợp lệ').optional().nullable().or(z.literal('')),
   image_url: z.string().trim().optional().nullable(),
   latitude: z.number().min(-90, 'Vĩ độ không hợp lệ').max(90, 'Vĩ độ không hợp lệ'),
   longitude: z.number().min(-180, 'Kinh độ không hợp lệ').max(180, 'Kinh độ không hợp lệ'),

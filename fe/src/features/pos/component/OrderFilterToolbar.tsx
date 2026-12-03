@@ -7,12 +7,16 @@ import {
   FiDollarSign,
   FiCheckCircle,
   FiSlash,
+  FiHome,
 } from 'react-icons/fi';
 import { OrderFilterParams } from '../type/pos.type';
+import type { Store } from '@/features/admin_he_thong/store/type/store.type';
 
 interface OrderFilterToolbarProps {
   filters: OrderFilterParams;
   datePreset: string;
+  availableStores?: Store[];
+  canSwitchStore?: boolean;
   summary: {
     totalRevenue: number;
     totalOrders: number;
@@ -29,6 +33,8 @@ interface OrderFilterToolbarProps {
 export const OrderFilterToolbar: React.FC<OrderFilterToolbarProps> = ({
   filters,
   datePreset,
+  availableStores = [],
+  canSwitchStore = false,
   summary,
   onDatePresetChange,
   onSearchChange,
@@ -144,7 +150,32 @@ export const OrderFilterToolbar: React.FC<OrderFilterToolbarProps> = ({
         </div>
 
         {/* Row 2: Select Filters */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-stone-200/80 dark:border-stone-800">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-stone-200/80 dark:border-stone-800">
+          {canSwitchStore ? (
+            <div className="relative">
+              <FiHome className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none" />
+              <select
+                value={filters.store_id || 'ALL'}
+                onChange={(e) => onFilterChange('store_id', e.target.value)}
+                className="w-full bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 rounded-xl pl-8 pr-3 py-2 text-xs font-medium text-stone-800 dark:text-stone-200 outline-none focus:border-stone-400"
+              >
+                <option value="ALL">Tất Cả Cơ Sở ({availableStores.length})</option>
+                {availableStores.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.store_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs font-medium text-stone-700 dark:text-stone-300 truncate">
+              <FiHome className="text-stone-400 text-xs shrink-0" />
+              <span className="truncate">
+                {availableStores[0]?.store_name || 'Cơ sở hiện tại'}
+              </span>
+            </div>
+          )}
+
           <select
             value={filters.order_source || ''}
             onChange={(e) => onFilterChange('order_source', e.target.value)}

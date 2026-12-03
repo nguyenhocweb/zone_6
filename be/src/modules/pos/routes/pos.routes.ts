@@ -8,6 +8,7 @@ import { OrderHistoryController } from '../controllers/order.history.controller.
 import { verifyTableOrderController } from '../controllers/table-order.verify.controller.js';
 import { createTableOrderController } from '../controllers/table-order.create.controller.js';
 import { getPublicStoresAndTablesController } from '../controllers/table-order.public-tables.controller.js';
+import { getMyTableReceiptsController } from '../controllers/table-order.receipts.controller.js';
 import { voidOrderController } from '../controllers/order.void.controller.js';
 import { listAllOrdersController } from '../controllers/order.list-all.controller.js';
 import { getOrderStatusController, cancelOrderController } from '../controllers/order.status.controller.js';
@@ -26,6 +27,7 @@ export function createPosRouter(): Router {
   router.get('/table-order/public-tables', getPublicStoresAndTablesController);
   router.get('/table-order/verify', verifyTableOrderController);
   router.post('/table-order/submit', createTableOrderController);
+  router.get('/table-order/my-receipts', getMyTableReceiptsController);
   router.get('/order-status/:orderCode', getOrderStatusController);
 
   // 1. Xác thực điều kiện ca trực & điểm danh GPS/Camera

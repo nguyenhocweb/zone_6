@@ -26,6 +26,7 @@ import { type StaffItem, USER_ROLE_LEVEL } from '../type/staff.type';
 import { CreateStaffModal } from './CreateStaffModal';
 import { EditStaffModal } from './EditStaffModal';
 import { StaffQrModal } from './StaffQrModal';
+import { ManagerStoresModal } from './ManagerStoresModal';
 
 const ROLE_BADGE_STYLE: Record<
   string,
@@ -116,6 +117,7 @@ export const StaffManagementView: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedEditStaff, setSelectedEditStaff] = useState<StaffItem | null>(null);
   const [selectedQrStaff, setSelectedQrStaff] = useState<StaffItem | null>(null);
+  const [selectedStoresStaff, setSelectedStoresStaff] = useState<StaffItem | null>(null);
 
   // Query dữ liệu nhân sự
   const { data: staffList = [], isLoading, isError } = useGetStaff({
@@ -461,12 +463,26 @@ export const StaffManagementView: React.FC = () => {
 
                       {/* Cơ Sở Trực Thuộc */}
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <FiHome className="text-[10px] text-stone-400" />
-                          <span className="font-medium text-stone-700 dark:text-stone-300 text-xs">
-                            {staff.assigned_store_name || 'Go Cà Phê'}
-                          </span>
-                        </div>
+                        {staff.role === 'quan_ly' &&
+                        Array.isArray(staff.assigned_stores) &&
+                        staff.assigned_stores.length > 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStoresStaff(staff)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-[#d4af37] text-xs font-semibold transition cursor-pointer"
+                            title="Bấm để xem danh sách cơ sở quản lý"
+                          >
+                            <FiHome className="text-[11px] shrink-0" />
+                            <span>{staff.assigned_stores.length} cơ sở</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <FiHome className="text-[10px] text-stone-400" />
+                            <span className="font-medium text-stone-700 dark:text-stone-300 text-xs">
+                              {staff.assigned_store_name || 'Go Cà Phê'}
+                            </span>
+                          </div>
+                        )}
                       </td>
 
                       {/* Ảnh QR */}
@@ -654,6 +670,12 @@ export const StaffManagementView: React.FC = () => {
       <StaffQrModal
         staff={selectedQrStaff}
         onClose={() => setSelectedQrStaff(null)}
+      />
+
+      <ManagerStoresModal
+        staff={selectedStoresStaff}
+        stores={allStores}
+        onClose={() => setSelectedStoresStaff(null)}
       />
     </div>
   );

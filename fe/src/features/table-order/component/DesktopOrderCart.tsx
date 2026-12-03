@@ -23,6 +23,7 @@ interface DesktopOrderCartProps {
   tableName: string;
   zoneName?: string;
   distanceMeters?: number;
+  vatRate?: number;
   isSubmitting: boolean;
   onUpdateQuantity: (index: number, newQty: number) => void;
   onRemoveItem: (index: number) => void;
@@ -39,6 +40,7 @@ export const DesktopOrderCart: React.FC<DesktopOrderCartProps> = ({
   tableName,
   zoneName,
   distanceMeters,
+  vatRate = 0,
   isSubmitting,
   onUpdateQuantity,
   onRemoveItem,
@@ -199,12 +201,34 @@ export const DesktopOrderCart: React.FC<DesktopOrderCartProps> = ({
           </div>
 
           {/* Tổng tiền */}
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-stone-600 dark:text-stone-400 font-medium">Tổng thanh toán:</span>
-            <span className="font-mono text-lg font-black text-amber-600 dark:text-[#d4af37]">
-              {totalAmount.toLocaleString('vi-VN')} đ
-            </span>
-          </div>
+          {(() => {
+            const vatAmount = vatRate > 0 ? Math.round((totalAmount * vatRate) / 100) : 0;
+            const finalPayable = totalAmount + vatAmount;
+            return (
+              <div className="space-y-1 pt-1">
+                {vatAmount > 0 && (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                      <span>Tạm tính:</span>
+                      <span className="font-mono">{totalAmount.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                      <span>Thuế VAT ({vatRate}%):</span>
+                      <span className="font-mono">+{vatAmount.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-stone-600 dark:text-stone-400 font-medium">
+                    Tổng thanh toán:
+                  </span>
+                  <span className="font-mono text-lg font-black text-amber-600 dark:text-[#d4af37]">
+                    {finalPayable.toLocaleString('vi-VN')} đ
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Action Buttons */}
           <div className="space-y-2 pt-1">

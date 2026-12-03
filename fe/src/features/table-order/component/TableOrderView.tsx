@@ -12,8 +12,10 @@ import { CustomerCartDrawer } from './CustomerCartDrawer';
 import { DesktopOrderCart } from './DesktopOrderCart';
 import { TableVietQrModal } from './TableVietQrModal';
 import { TableCashBillModal } from './TableCashBillModal';
+import { MyDeviceReceiptsModal } from './MyDeviceReceiptsModal';
 import { ScanQrPrompt } from './ScanQrPrompt';
 import { getOrCreateDeviceId, detectDeviceName } from '../utils/device-info';
+import { FaReceipt } from 'react-icons/fa';
 
 export const TableOrderView: React.FC = () => {
   const searchParams = useSearchParams();
@@ -33,6 +35,16 @@ export const TableOrderView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [vietQrOrder, setVietQrOrder] = useState<TableOrderResult | null>(null);
   const [cashBillOrder, setCashBillOrder] = useState<TableOrderResult | null>(null);
+  const [deviceReceipts, setDeviceReceipts] = useState<TableOrderResult[]>([]);
+  const [clientIp, setClientIp] = useState<string>('');
+  const [isReceiptsModalOpen, setIsReceiptsModalOpen] = useState(false);
+
+  const loadMyDeviceReceipts = useCallback(async (storeId?: string) => {
+    const deviceId = getOrCreateDeviceId();
+    const res = await tableOrderService.getMyReceipts(deviceId, storeId);
+    setClientIp(res.clientIp);
+    setDeviceReceipts(res.receipts);
+  }, []);
 
   const verifyLocationAndLoadData = useCallback(() => {
     if (!activeToken) {
@@ -74,6 +86,7 @@ export const TableOrderView: React.FC = () => {
           setCategories(safeCatList);
           setRecipes(safeMenuList);
           setToppings(toppingsRes || []);
+          void loadMyDeviceReceipts(verifyRes.store?.id);
         } catch (err: any) {
           const msg = err.response?.data?.message || err.message || 'Lỗi xác thực bàn';
           toast.error(msg);
@@ -155,6 +168,9 @@ export const TableOrderView: React.FC = () => {
     }
 
     const total = cartItems.reduce((sum, item) => sum + item.subtotal, 0);
+    const activeVatRate = verifyData?.active_vat_rate || 0;
+    const vatAmount = activeVatRate > 0 ? Math.round((total * activeVatRate) / 100) : 0;
+    const finalTotal = total + vatAmount;
 
     setIsSubmitting(true);
     try {
@@ -180,11 +196,12 @@ export const TableOrderView: React.FC = () => {
         })),
         totalAmount: total,
         discountAmount: 0,
-        finalAmount: total,
+        finalAmount: finalTotal,
         paymentMethod,
       });
 
       setCartItems([]);
+      void loadMyDeviceReceipts(verifyData?.store?.id);
       if (paymentMethod === 'VIETQR') {
         setVietQrOrder(result);
       } else {
@@ -226,7 +243,26 @@ export const TableOrderView: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 w-full flex-1">
         <div className="flex flex-col lg:flex-row gap-7 items-start">
           {/* Cột Trái: Thực đơn & Danh mục */}
-          <main className="flex-1 min-w-0 w-full">
+          <main className="flex-1 min-w-0 w-full space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-[#1a1815] border border-stone-200/80 dark:border-stone-800 text-xs">
+              <span className="text-stone-500 dark:text-stone-400">
+                Thiết bị của bạn:{' '}
+                <strong className="font-mono text-stone-800 dark:text-stone-200">
+                  {clientIp || 'Đang nhận diện IP...'}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  void loadMyDeviceReceipts(verifyData?.store?.id);
+                  setIsReceiptsModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-[#d4af37] font-bold flex items-center gap-1.5 hover:bg-amber-500/20 transition cursor-pointer"
+              >
+                <FaReceipt className="text-[11px]" />
+                <span>Hóa đơn của máy này ({deviceReceipts.length})</span>
+              </button>
+            </div>
             <CustomerMenu
               categories={categories}
               recipes={recipes}
@@ -241,6 +277,7 @@ export const TableOrderView: React.FC = () => {
               tableName={tableName}
               zoneName={zoneName}
               distanceMeters={verifyData?.distance_meters}
+              vatRate={verifyData?.active_vat_rate || 0}
               isSubmitting={isSubmitting}
               onUpdateQuantity={handleUpdateQuantity}
               onRemoveItem={handleRemoveItem}
@@ -257,6 +294,7 @@ export const TableOrderView: React.FC = () => {
           items={cartItems}
           tableName={tableName}
           distanceMeters={verifyData?.distance_meters}
+          vatRate={verifyData?.active_vat_rate || 0}
           isSubmitting={isSubmitting}
           onUpdateQuantity={handleUpdateQuantity}
           onRemoveItem={handleRemoveItem}
@@ -275,9 +313,15 @@ export const TableOrderView: React.FC = () => {
       {/* VietQR Dynamic Modal */}
       <TableVietQrModal
         order={vietQrOrder}
+        storeInfo={{
+          storeName,
+          address: verifyData?.store?.address,
+          phone: verifyData?.store?.phone,
+        }}
         onClose={() => setVietQrOrder(null)}
         onCompleted={() => {
           setVietQrOrder(null);
+          void loadMyDeviceReceipts(verifyData?.store?.id);
           toast.success('🎉 Chúc bạn thưởng thức đồ uống ngon miệng!');
         }}
       />
@@ -285,12 +329,31 @@ export const TableOrderView: React.FC = () => {
       {/* Cash Bill Modal (Thanh toán tiền mặt tại quầy + Đếm ngược 30 phút) */}
       <TableCashBillModal
         order={cashBillOrder}
+        storeInfo={{
+          storeName,
+          address: verifyData?.store?.address,
+          phone: verifyData?.store?.phone,
+        }}
         onClose={() => setCashBillOrder(null)}
         onCompleted={() => {
           setCashBillOrder(null);
+          void loadMyDeviceReceipts(verifyData?.store?.id);
           toast.success('🎉 Đã xác nhận thanh toán! Đồ uống đang được pha chế.');
         }}
         onReorder={() => setCashBillOrder(null)}
+      />
+
+      {/* Hóa đơn của thiết bị / IP */}
+      <MyDeviceReceiptsModal
+        isOpen={isReceiptsModalOpen}
+        onClose={() => setIsReceiptsModalOpen(false)}
+        clientIp={clientIp}
+        receipts={deviceReceipts}
+        storeInfo={{
+          storeName,
+          address: verifyData?.store?.address,
+          phone: verifyData?.store?.phone,
+        }}
       />
     </GeofenceGuard>
   );

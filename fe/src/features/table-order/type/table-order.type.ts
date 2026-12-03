@@ -4,6 +4,7 @@ export interface TableVerifyResponse {
   allow_ordering: boolean;
   distance_meters: number;
   allowed_radius_meters: number;
+  active_vat_rate?: number;
   store: {
     id: string;
     store_name: string;
@@ -55,6 +56,12 @@ export interface CreateTableOrderDto {
   paymentMethod: 'VIETQR' | 'CASH';
 }
 
+export interface TableStoreInfo {
+  storeName: string;
+  address?: string;
+  phone?: string;
+}
+
 export interface TableOrderResult {
   id: string;
   orderCode: string;
@@ -63,6 +70,7 @@ export interface TableOrderResult {
   customerName?: string;
   customerPhone?: string;
   deviceName?: string;
+  customerIp?: string;
   items?: Array<{
     name: string;
     quantity: number;
@@ -73,9 +81,15 @@ export interface TableOrderResult {
   }>;
   totalAmount: number;
   discountAmount: number;
+  vatRate?: number;
+  vatAmount?: number;
   finalAmount: number;
   paymentMethod: 'VIETQR' | 'CASH';
   paymentStatus: 'PENDING' | 'PAID' | 'COMPLETED' | 'CANCELLED';
   orderStatus: 'PENDING' | 'PREPARING' | 'COMPLETED' | 'CANCELLED';
+  payosOrderCode?: number;
+  payosQrCode?: string;
+  payosCheckoutUrl?: string;
+  paidAt?: string;
   createdAt: string;
 }

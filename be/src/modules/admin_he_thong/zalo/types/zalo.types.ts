@@ -65,7 +65,7 @@ export type ZaloPersonalClient = {
     type: unknown
   ): Promise<unknown>;
   sendLocalImage?(imagePath: string, threadId: string, type: unknown, caption?: string): Promise<unknown>;
-  getAllGroups?(): Promise<{ gridInfoMap: Record<string, string> }>;
+  getAllGroups?(): Promise<{ gridVerMap?: Record<string, string>; gridInfoMap?: Record<string, string> }>;
   getGroupInfo?(groupIds: string | string[]): Promise<{
     gridInfoMap: Record<string, {
       groupId: string;

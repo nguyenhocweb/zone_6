@@ -4,6 +4,201 @@
 
 ---
 
+### [2026-12-03 15:31] - Gỡ Khối Cấu Hình Thuế VAT Trùng Lặp Khỏi Trang Cấu Hình Check-in (`/checkin-config`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Gỡ bỏ thẻ cấu hình thuế VAT khỏi trang Cấu Hình Check-in (`/checkin-config`) vì đã quản lý tập trung bên trang Quản Lý Chi Nhánh (`/stores`).
+- **Nội dung hoàn thành:**
+  - Gỡ bỏ `THẺ 4: CẤU HÌNH THUẾ VAT & PHẠM VI ÁP DỤNG THEO CA LÀM VIỆC` khỏi `CheckinConfigView.tsx` (vẫn bảo toàn giá trị `vat_*` hiện có của chi nhánh khi lưu cấu hình check-in).
+- **Tệp thay đổi:**
+  - `fe/src/features/admin_he_thong/checkin-config/component/CheckinConfigView.tsx`
+
+---
+
+### [2026-12-03 15:27] - Chế Độ Chỉ Xem Cho Địa Chỉ/GPS/Khung Giờ & Bổ Sung Email Chi Nhánh (`/stores`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Chuyển phần Địa chỉ, Tọa độ GPS, Bán kính check-in và Trước ca / Sau ca trong form sửa chi nhánh (`/stores`) sang chế độ chỉ hiển thị để xem, đồng thời bổ sung trường `email` cho chi nhánh.
+- **Nội dung hoàn thành:**
+  - **Backend:** Bổ sung trường `email` vào `StoreConfigModel`, `StoreCreateSchema`/`StoreUpdateSchema`/`StoreResponse`, và `mapStoreDoc` (`store.get.service.ts`).
+  - **Frontend:**
+    - Chuyển khối Địa chỉ, Vĩ độ, Kinh độ, Bán kính check-in, Trước ca, Sau ca trong `EditStoreModal.tsx` sang chế độ chỉ đọc để xem (tránh chỉnh sửa trùng lặp với `/checkin-config`).
+    - Thêm trường nhập `Email chi nhánh` vào `CreateStoreModal.tsx`, `EditStoreModal.tsx`, `store.create.schema.ts` và `store.type.ts`.
+- **Tệp thay đổi:**
+  - `be/src/modules/admin_he_thong/store-config/models/store-config.model.ts`
+  - `be/src/modules/admin_he_thong/store/schemas/store.schema.ts`, `services/store.get.service.ts`
+  - `fe/src/features/admin_he_thong/store/type/store.type.ts`, `schema/store.create.schema.ts`, `component/CreateStoreModal.tsx`, `component/EditStoreModal.tsx`
+
+---
+
+### [2026-12-03 15:07] - Sửa Lỗi Lấy Danh Sách Nhóm Zalo (`gridVerMap` trong `zca-js`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Khắc phục lỗi `Nhóm Zalo đã tham gia (0)` khi đã quét QR đăng nhập Zalo thành công.
+- **Nội dung hoàn thành:**
+  - `zca-js` (`getAllGroups()`) trả về trường `gridVerMap` thay vì `gridInfoMap` như code cũ đang đọc (`groupsResp?.gridInfoMap || {}`), khiến danh sách nhóm luôn rỗng.
+  - Cập nhật `zalo.service.ts` đọc `groupsResp?.gridVerMap || groupsResp?.gridInfoMap || {}` và chia batch 50 nhóm khi gọi `getGroupInfo` để lấy đầy đủ tên nhóm, ảnh đại diện và số thành viên.
+- **Tệp thay đổi:**
+  - `be/src/modules/admin_he_thong/zalo/services/zalo.service.ts`
+  - `be/src/modules/admin_he_thong/zalo/types/zalo.types.ts`
+
+---
+
+### [2026-12-03 15:01] - Cho Phép Sửa Tên Nhóm Gợi Ý & Tự Động Hiển Thị Danh Sách ID Nhóm Zalo Để Gán Nhanh (`/zalo`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Cho phép chỉnh sửa trực tiếp tên nhóm gợi ý trên các thẻ kênh Zalo và tự động hiển thị danh sách ID nhóm Zalo đã tham gia ngay dưới phần "Cách lấy ID nhóm" sau khi quét QR đăng nhập, kèm nút gán nhanh lên 4 kênh nghiệp vụ.
+- **Nội dung hoàn thành:**
+  - Cập nhật `ZaloManager.tsx`:
+    - Đổi tiền tố mặc định `[Z6 - ...]` sang `[GP - ...]` và biến khung `Tên nhóm gợi ý` trên 4 thẻ kênh thành ô `<input>` chỉnh sửa trực tiếp, đồng bộ sang cột Quy chuẩn đặt tên và lưu xuống DB.
+    - Khi Bot Zalo đã đăng nhập (`isReady`), tự động hiển thị danh sách `Nhóm Zalo đã tham gia` kèm `ID nhóm`, nút sao chép và 4 nút gán nhanh (`+ Check-in`, `+ Kho`, `+ Lịch`, `+ Chung`) ngay dưới phần `Cách lấy ID nhóm (Grid)`.
+- **Tệp thay đổi:**
+  - `fe/src/features/admin_he_thong/zalo/component/ZaloManager.tsx`
+
+---
+
+### [2026-12-03 14:42] - Áp Dụng Thuế VAT Đồng Nhất Cho Cả Đơn Gọi Món QR Tại Bàn (`/order`) & Quầy POS
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Kiểm tra xem cấu hình thuế VAT theo cơ sở & ca làm đã áp dụng cho tất cả hóa đơn chưa và đồng bộ đầy đủ.
+- **Nội dung hoàn thành:**
+  - Trước đó thuế VAT mới chỉ được áp dụng ở quầy POS (`OrderCheckoutService`), chưa áp dụng ở luồng khách tự gọi món qua QR tại bàn (`/order`).
+  - Tạo helper dùng chung `vat-calculator.util.ts` (`calculateOrderVatForStore`) tự động đối chiếu `vat_enabled`, `vat_apply_mode` (`ALL` / `SPECIFIC_SHIFTS`) và ca hiện tại theo giờ Việt Nam.
+  - Tích hợp vào `TableOrderVerifyService` (trả `active_vat_rate`), `TableOrderCreateService` (tính `vat_rate`, `vat_amount`, `final_amount` trước khi tạo link PayOS & lưu `OrderModel`), và hiển thị dòng thuế VAT trên giỏ hàng (`DesktopOrderCart.tsx`, `CustomerCartDrawer.tsx`) lẫn hóa đơn điện tử (`TablePaidReceiptView.tsx`).
+- **Tệp thay đổi:**
+  - `be/src/modules/pos/utils/vat-calculator.util.ts`
+  - `be/src/modules/pos/services/table-order.verify.service.ts`, `table-order.create.service.ts`
+  - `fe/src/features/table-order/type/table-order.type.ts`, `service/table-order.service.ts`
+  - `fe/src/features/table-order/component/DesktopOrderCart.tsx`, `CustomerCartDrawer.tsx`, `TableOrderView.tsx`, `TablePaidReceiptView.tsx`
+
+---
+
+### [2026-12-03 14:37] - Hiển Thị Số Cơ Sở Quản Lý (`N cơ sở`) & Popup Chi Tiết Trên Bảng Nhân Sự (`/staff`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Với vai trò Quản lý phụ trách từ 2 cơ sở trở lên, cột cơ sở hiển thị dạng `2 cơ sở`, `3 cơ sở`... và khi bấm vào sẽ hiện danh sách chi tiết các cơ sở đang quản lý.
+- **Nội dung hoàn thành:**
+  - Tạo mới `ManagerStoresModal.tsx` hiển thị danh sách chi tiết tên, mã và địa chỉ các cơ sở mà Quản lý đang phụ trách.
+  - Cập nhật `StaffManagementView.tsx`: khi `staff.role === 'quan_ly'` và `assigned_stores.length > 1`, hiển thị nút pill `{staff.assigned_stores.length} cơ sở` để bấm mở modal chi tiết.
+- **Tệp thay đổi:**
+  - `fe/src/features/quan_ly/staff/component/ManagerStoresModal.tsx`
+  - `fe/src/features/quan_ly/staff/component/StaffManagementView.tsx`
+
+---
+
+### [2026-12-03 14:32] - Bộ Chọn Cơ Sở Xem Hóa Đơn Trên Trang Quản Lý Hóa Đơn (`/orders`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Bổ sung bộ chọn cơ sở để Admin và Quản lý có thể chọn xem hóa đơn theo từng chi nhánh hoặc toàn bộ cơ sở trên `/orders`.
+- **Nội dung hoàn thành:**
+  - Cập nhật `order.list-all.controller.ts` và `OrderListAllService` (`order.list-all.service.ts`) hỗ trợ `store_id = 'ALL'` (toàn chuỗi cho `admin_he_thong`, danh sách `assigned_stores` cho `quan_ly`) hoặc lọc chính xác 1 cơ sở cụ thể, đồng thời chuẩn hóa `from_date`/`to_date`.
+  - Cập nhật `OrderManagementView.tsx` & `OrderFilterToolbar.tsx` hiển thị dropdown chọn cơ sở theo phân quyền (`Tất Cả Cơ Sở` hoặc từng chi nhánh cụ thể).
+- **Tệp thay đổi:**
+  - `be/src/modules/pos/controllers/order.list-all.controller.ts`
+  - `be/src/modules/pos/services/order.list-all.service.ts`
+  - `fe/src/features/pos/component/OrderFilterToolbar.tsx`
+  - `fe/src/features/pos/component/OrderManagementView.tsx`
+
+---
+
+### [2026-12-03 14:27] - Tạo 3 Cơ Sở & Seed Đầy Đủ Dữ Liệu Vận Hành Cho Từng Cơ Sở
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Tạo đủ 3 cơ sở hoạt động trên MongoDB Atlas và mỗi cơ sở đều có đầy đủ dữ liệu (ca làm, bàn QR, nhân sự, kho vật liệu, đơn hàng, đánh giá).
+- **Nội dung hoàn thành:**
+  - Tạo script idempotent `be/scripts/seed_3_stores_full_data.ts` và chạy thành công trên MongoDB Atlas (`zone_6`).
+  - Hệ thống hiện có **3 cơ sở đang hoạt động**: `Z6-AC0F` (Cơ sở 1 hiện hữu), `GP-HC02` (`Go Cà Phê - Cơ Sở Hải Châu`), `GP-ST03` (`Go Cà Phê - Cơ Sở Sơn Trà`).
+  - Mỗi cơ sở đều có đầy đủ: 4 ca làm (`shift_configs`), 2 khu vực & 6 bàn QR (`table_zones`, `tables`), đội ngũ nhân sự (`users` với `truong_ca`, `pho_ca_lam_lich`, `pho_ca_vat_lieu`, `nhan_vien`), 6 vật liệu kho (`materials` kèm mặt hàng dưới ngưỡng an toàn), 12 đơn hàng hoàn tất (`orders`) và đánh giá khách hàng (`store_reviews`); đồng bộ tài khoản `quan_ly` quản lý cả 3 cơ sở.
+- **Tệp thay đổi:**
+  - `be/scripts/seed_3_stores_full_data.ts`
+
+---
+
+### [2026-12-03 14:19] - Bỏ Trường "Vị Trí Công Tác" & Hỗ Trợ Chọn Nhiều Cơ Sở Cho Vai Trò Quản Lý
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Gỡ bỏ trường chọn "Vị trí công tác" khỏi form tạo/sửa nhân sự; khi chọn vai trò `quan_ly` thì cho phép chọn nhiều cơ sở phụ trách, còn các vai trò cấp dưới chỉ được chọn 1 cơ sở.
+- **Nội dung hoàn thành:**
+  - Tạo component dùng chung `StaffStoreAssignmentField.tsx`: hiển thị danh sách chọn nhiều cơ sở (`assigned_stores`) khi `role === 'quan_ly'`, và chỉ cho phép chọn 1 cơ sở (`assigned_store_id`) đối với các vai trò cấp dưới (`truong_ca`, `pho_ca_lam_lich`, `pho_ca_vat_lieu`, `nhan_vien`).
+  - Gỡ bỏ trường `Vị trí công tác` khỏi `CreateStaffModal.tsx` và `EditStaffModal.tsx`, đồng bộ validation & payload gửi lên Backend (`assigned_stores` + `assigned_store_id`).
+- **Tệp thay đổi:**
+  - `fe/src/features/quan_ly/staff/component/StaffStoreAssignmentField.tsx`
+  - `fe/src/features/quan_ly/staff/schema/staff.create.schema.ts`
+  - `fe/src/features/quan_ly/staff/component/CreateStaffModal.tsx`
+  - `fe/src/features/quan_ly/staff/component/EditStaffModal.tsx`
+
+---
+
+### [2026-12-03 14:14] - Dashboard Báo Cáo & Thống Kê Toàn Chuỗi (`/admin-dashboard` - Độc Quyền Admin Hệ Thống)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Xây dựng trang Dashboard báo cáo & thống kê toàn chuỗi có các dạng đồ thị trực quan, lấy dữ liệu thật từ DB để đối chiếu, và chỉ dành riêng cho Admin Hệ Thống.
+- **Nội dung hoàn thành:**
+  - **Backend (`admin_he_thong/analytics`):**
+    - Tạo `AnalyticsGetRepository` & `AnalyticsGetService` tổng hợp dữ liệu thật song song từ 6 collections (`OrderModel`, `StoreConfigModel`, `MaterialModel`, `PurchaseOrderModel`, `UserModel`, `StoreReviewModel`) theo bộ lọc `days` (7/14/30/90) và `storeId`.
+    - Tạo `getChainAnalyticsOverviewController` & route `GET /api/v1/admin/analytics/overview` bảo vệ kép bằng `authenticate` + `requireRoles('admin_he_thong')`.
+  - **Frontend (`/admin-dashboard` & Sidebar):**
+    - Tạo bộ biểu đồ SVG tương tác Light/Dark (`AnalyticsSvgCharts.tsx`): `RevenueAreaChart` (đồ thị miền xu hướng doanh thu theo ngày + tooltip), `BranchBarChart` (đối chiếu doanh thu các chi nhánh), `DonutBreakdownChart` (tỷ trọng VietQR/Tiền mặt & POS/QR Bàn), cộng thêm biểu đồ thanh phân bổ sao đánh giá và Top 8 đồ uống bán chạy.
+    - Tạo `AdminAnalyticsDashboard.tsx` (chỉ cho `admin_he_thong`, có role guard) và `fe/src/app/admin-dashboard/page.tsx`.
+    - Bổ sung mục **Báo Cáo Toàn Chuỗi** vào `AppShell.tsx` chỉ hiển thị với `admin_he_thong`, đồng thời khôi phục nút `/schedule` bị comment ẩn trước đó.
+- **Tệp thay đổi:**
+  - `be/src/modules/admin_he_thong/analytics/repositories/analytics.get.repository.ts`, `services/analytics.get.service.ts`, `controllers/analytics.get.controller.ts`, `routes/analytics.routes.ts`
+  - `be/src/routes/index.ts`
+  - `fe/src/features/admin_he_thong/analytics/type/analytics.type.ts`, `service/analytics.service.ts`, `hook/useChainAnalytics.ts`, `component/AnalyticsSvgCharts.tsx`, `component/AdminAnalyticsDashboard.tsx`
+  - `fe/src/app/admin-dashboard/page.tsx`, `fe/src/core/components/layout/AppShell.tsx`
+
+---
+
+### [2026-12-03 13:56] - Phân Trang Kho Vật Liệu (`/materials`) & Đồng Bộ Light/Dark Mode Cho Hóa Đơn (`/order`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Đồng bộ giao diện Sáng/Tối cho modal hóa đơn tại bàn và chuyển danh sách Kho & Vật Liệu (`/materials`) sang dạng phân trang.
+- **Nội dung hoàn thành:**
+  - Cập nhật `TablePaidReceiptView.tsx`, `MyDeviceReceiptsModal.tsx`, `TableCashBillModal.tsx`, `TableVietQrModal.tsx` hỗ trợ đầy đủ Light/Dark mode theo chế độ đang chọn.
+  - Thêm phân trang (`PAGE_SIZE = 9`, nút `Trước` / số trang / `Sau`, tự reset về trang 1 khi lọc/tìm kiếm/đổi chi nhánh) cho cả tab `Vật Liệu & Bao Bì` và tab `Tồn Kho Hiện Tại` trong `MaterialsView.tsx`.
+- **Tệp thay đổi:**
+  - `fe/src/features/table-order/component/TablePaidReceiptView.tsx`, `MyDeviceReceiptsModal.tsx`, `TableCashBillModal.tsx`, `TableVietQrModal.tsx`
+  - `fe/src/features/pho_ca_vat_lieu/material/component/MaterialsView.tsx`
+
+---
+
+### [2026-12-03 13:49] - Hóa Đơn Thanh Toán Có Nút Tải PNG & Truy Xuất Hóa Đơn Theo Thiết Bị / IP Máy Khách (`/order`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:** Sau khi khách thanh toán xong thì hiển thị đầy đủ hóa đơn thanh toán, cho phép tải hóa đơn về máy và kết hợp lấy thông tin IP máy để hiển thị hóa đơn thanh toán cho máy đó.
+- **Nội dung hoàn thành:**
+  - **Backend (`customer_ip` & API `/table-order/my-receipts`):**
+    - Bổ sung trường `customer_ip` vào `OrderModel` (`be/src/modules/pos/models/order.model.ts`).
+    - Tự động trích xuất IP thực của máy khách (`x-forwarded-for`, `x-real-ip`, `req.ip`, chuẩn hóa `::ffff:` / `::1`) trong `table-order.create.controller.ts` và lưu vào đơn hàng tại `TableOrderCreateService`.
+    - Tạo mới `TableOrderReceiptsService` & `getMyTableReceiptsController` (`GET /api/v1/pos/table-order/my-receipts`) trả về `{ clientIp, receipts }` trong 24h gần nhất khớp `device_id` hoặc `customer_ip`.
+    - Bổ sung `customerIp` & `deviceName` vào dữ liệu trả về của `OrderStatusService.getStatusByCode`.
+  - **Frontend (Hóa đơn sau thanh toán, Tải PNG & Lịch sử theo IP):**
+    - Tạo `receipt-download.ts` (`downloadOrderReceiptPng`) vẽ hóa đơn điện tử Go Cà Phê chuẩn nét bằng HTML5 Canvas và tải trực tiếp file `HoaDon-<orderCode>.png` về máy.
+    - Tạo `TablePaidReceiptView.tsx` hiển thị hóa đơn đầy đủ sau khi thanh toán thành công (cả `TableVietQrModal` và `TableCashBillModal`), kèm thông tin `Thiết bị / IP` và nút **Tải Hóa Đơn (PNG)**.
+    - Tạo `MyDeviceReceiptsModal.tsx` và thanh hiển thị IP + nút **Hóa đơn của máy này** trên `TableOrderView.tsx` để khách xem lại và tải hóa đơn của thiết bị/IP bất kỳ lúc nào.
+- **Tệp thay đổi:**
+  - `be/src/modules/pos/models/order.model.ts`
+  - `be/src/modules/pos/controllers/table-order.create.controller.ts`, `table-order.receipts.controller.ts`
+  - `be/src/modules/pos/services/table-order.create.service.ts`, `table-order.receipts.service.ts`, `order.status.service.ts`
+  - `be/src/modules/pos/routes/pos.routes.ts`
+  - `fe/src/features/table-order/type/table-order.type.ts`, `service/table-order.service.ts`, `utils/receipt-download.ts`
+  - `fe/src/features/table-order/component/TablePaidReceiptView.tsx`, `MyDeviceReceiptsModal.tsx`, `TableVietQrModal.tsx`, `TableCashBillModal.tsx`, `TableOrderView.tsx`
+
+---
+
+### [2026-12-03 13:40] - Lọc Thực Đơn Khách Hàng & Đồng Bộ Thanh Toán PayOS Cho Gọi Món Tại Bàn (`/order`)
+- **Người/Agent thực hiện:** Antigravity AI Agent
+- **Yêu cầu người dùng:**
+  1. Trang gọi món tại bàn (`/order`) chỉ hiển thị các món bán cho khách, ẩn các công thức sơ chế nội bộ (`internal_prep`).
+  2. Khắc phục lỗi khách quét mã VietQR trên `/order` thanh toán xong nhưng giao diện không bắt được sự kiện xác nhận thanh toán từ PayOS.
+- **Nội dung hoàn thành:**
+  - **Lọc thực đơn khách hàng (`/order`):**
+    - `tableOrderService.getMenu` truyền thêm `{ type: 'customer_product', is_active: true }`.
+    - `CustomerMenu.tsx` lọc đúng trường `item.type === 'customer_product'` (thay vì `product_type`), `is_active !== false`, và `price > 0`, đồng thời cập nhật số lượng `Tất Cả Món` và danh mục fallback theo đúng danh sách món khách hàng.
+  - **Đồng bộ thanh toán PayOS cho đơn gọi món tại bàn:**
+    - `TableOrderCreateService` gọi `PayOSPaymentService.createPaymentLink` khi `paymentMethod === 'VIETQR'` và lưu `payos_order_code`, `payos_payment_link_id`, `payos_qr_code`, `payos_checkout_url` vào `OrderModel`.
+    - Bổ sung `PayOSPaymentService.getPaymentLinkInfo(orderCode)` truy vấn trực tiếp PayOS API (`GET /v2/payment-requests/{orderCode}`).
+    - `OrderStatusService.getStatusByCode` tự động đồng bộ trạng thái từ PayOS API khi đơn `VIETQR` đang `PENDING` (khắc phục cả trường hợp chạy `localhost` không nhận được webhook từ PayOS), cập nhật `COMPLETED` và bắn socket `pos:payment_success` về POS.
+    - `TableVietQrModal.tsx` dùng `tableOrderService.getOrderStatus` (qua `axiosClient`) thay cho `fetch` thô và ưu tiên hiển thị QR chuẩn EMVCo từ `payosQrCode`.
+- **Tệp thay đổi:**
+  - `be/src/modules/admin_he_thong/payos/services/payos-payment.service.ts`
+  - `be/src/modules/pos/services/table-order.create.service.ts`
+  - `be/src/modules/pos/services/order.status.service.ts`
+  - `fe/src/features/table-order/type/table-order.type.ts`
+  - `fe/src/features/table-order/service/table-order.service.ts`
+  - `fe/src/features/table-order/component/CustomerMenu.tsx`
+  - `fe/src/features/table-order/component/TableVietQrModal.tsx`
+
+---
+
 ### [2026-11-26 15:32] - Kết Nối Trung Tâm Thông Báo 6 Role Cho Toàn Bộ Các Phân Hệ Nghiệp Vụ (Reviews, Bàn QR, Hủy Bill, Yêu Cầu Nhập Kho, Nhận Hàng PO)
 - **Người/Agent thực hiện:** Antigravity AI Agent
 - **Yêu cầu người dùng:** Rà soát toàn bộ các chức năng trong hệ thống và tích hợp gửi thông báo tự động vào Trung tâm Thông báo cho từng vai trò liên quan.

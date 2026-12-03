@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   FiPackage,
   FiHome,
@@ -15,6 +15,8 @@ import {
   FiCheck,
   FiClipboard,
   FiClock,
+  FiChevronLeft,
+  FiChevronRight,
 } from "react-icons/fi";
 import { useAuth } from "@/features/shared/auth/hook/useAuth";
 import { useGetMaterials } from "../hook/useGetMaterials";
@@ -110,6 +112,73 @@ export const MaterialsView: React.FC = () => {
     }
     return materials;
   }, [materials, showLowStockOnly]);
+
+  // Pagination state (9 items = 3 hàng x 3 cột trên desktop)
+  const PAGE_SIZE = 9;
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [materialCategory, materialSearch, showLowStockOnly, selectedStoreId, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(displayedMaterials.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedMaterials = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return displayedMaterials.slice(start, start + PAGE_SIZE);
+  }, [displayedMaterials, safePage]);
+
+  const paginationBar =
+    totalPages > 1 ? (
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-[#1c1a17] border border-stone-200/80 dark:border-stone-800 rounded-2xl px-4 py-3 shadow-sm text-xs">
+        <span className="text-stone-500 dark:text-stone-400">
+          Hiển thị{" "}
+          <strong className="text-stone-900 dark:text-stone-100 font-mono">
+            {(safePage - 1) * PAGE_SIZE + 1}–
+            {Math.min(safePage * PAGE_SIZE, displayedMaterials.length)}
+          </strong>{" "}
+          /{" "}
+          <strong className="text-stone-900 dark:text-stone-100 font-mono">
+            {displayedMaterials.length}
+          </strong>{" "}
+          vật liệu
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#25221e] text-stone-700 dark:text-stone-300 font-semibold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-[#2d2924] transition cursor-pointer"
+          >
+            <FiChevronLeft className="text-xs" />
+            <span>Trước</span>
+          </button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+            <button
+              key={page}
+              type="button"
+              onClick={() => setCurrentPage(page)}
+              className={`w-8 h-8 rounded-xl font-mono font-bold transition cursor-pointer ${
+                page === safePage
+                  ? "bg-stone-900 text-stone-100 dark:bg-stone-100 dark:text-stone-900 shadow-sm"
+                  : "border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#25221e] text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-[#2d2924]"
+              }`}
+            >
+              {page}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#25221e] text-stone-700 dark:text-stone-300 font-semibold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-[#2d2924] transition cursor-pointer"
+          >
+            <span>Sau</span>
+            <FiChevronRight className="text-xs" />
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   // Tổng giá trị kho hàng ước tính
   const totalInventoryValue = useMemo(() => {
@@ -412,16 +481,20 @@ export const MaterialsView: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {displayedMaterials.map((mat) => (
-                <MaterialCard
-                  key={mat._id || mat.id}
-                  material={mat}
-                  canManage={canManage}
-                  onEdit={(m) => setEditingMaterial(m)}
-                  onDelete={(m) => setDeletingMaterial(m)}
-                />
-              ))}
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {paginatedMaterials.map((mat) => (
+                  <MaterialCard
+                    key={mat._id || mat.id}
+                    material={mat}
+                    canManage={canManage}
+                    onEdit={(m) => setEditingMaterial(m)}
+                    onDelete={(m) => setDeletingMaterial(m)}
+                  />
+                ))}
+              </div>
+
+              {paginationBar}
             </div>
           )}
         </div>
@@ -468,14 +541,14 @@ export const MaterialsView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-700 dark:text-stone-300">
-                  {displayedMaterials.map((mat, idx) => {
+                  {paginatedMaterials.map((mat, idx) => {
                     const isLow = mat.quantity_in_stock <= mat.min_threshold;
                     const itemValue = (mat.quantity_in_stock || 0) * (mat.cost_per_unit || 0);
 
                     return (
                       <tr key={mat._id || mat.id} className="hover:bg-stone-50/60 dark:hover:bg-[#25221e]/40 transition-colors">
                         <td className="py-3 px-4 text-center text-stone-400 font-mono border-r border-stone-100 dark:border-stone-800">
-                          {idx + 1}
+                          {(safePage - 1) * PAGE_SIZE + idx + 1}
                         </td>
                         <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-stone-100 border-r border-stone-100 dark:border-stone-800">
                           {mat.code}
@@ -588,6 +661,8 @@ export const MaterialsView: React.FC = () => {
               </table>
             </div>
           </div>
+
+          {paginationBar}
         </div>
       )}
 

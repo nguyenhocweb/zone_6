@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FiPrinter, FiSlash, FiChevronLeft, FiChevronRight, FiSmartphone, FiCheck, FiEye,
 } from 'react-icons/fi';
 import { useAuth } from '@/features/shared/auth/hook/useAuth';
+import { useGetStores } from '@/features/admin_he_thong/store/hook/useGetStores';
+import type { Store } from '@/features/admin_he_thong/store/type/store.type';
 import { useOrderManagement, useVoidOrder, useConfirmCashOrder } from '../hook/useOrderManagement';
 import { IOrderRecord, OrderFilterParams } from '../type/pos.type';
 import { OrderFilterToolbar } from './OrderFilterToolbar';
@@ -18,8 +20,29 @@ export const OrderManagementView: React.FC = () => {
   const canVoidOrder =
     user?.role === 'admin_he_thong' || user?.role === 'quan_ly' || user?.role === 'truong_ca';
 
+  const { data: storesData } = useGetStores({ is_active: true });
+  const allStores: Store[] = useMemo(() => storesData?.stores || [], [storesData]);
+
+  const availableStores = useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin_he_thong') return allStores;
+    if (user.role === 'quan_ly') {
+      const managed = (user as any).assigned_stores || [];
+      if (managed.length > 0) return allStores.filter((s) => managed.includes(s.id));
+      if (user.assigned_store_id) return allStores.filter((s) => s.id === user.assigned_store_id);
+      return allStores;
+    }
+    if (user.assigned_store_id) {
+      return allStores.filter((s) => s.id === user.assigned_store_id);
+    }
+    return [];
+  }, [allStores, user]);
+
+  const canSwitchStore =
+    user?.role === 'admin_he_thong' || (user?.role === 'quan_ly' && availableStores.length > 1);
+
   const [filters, setFilters] = useState<OrderFilterParams>({
-    page: 1, limit: 15, search: '', payment_method: '', payment_status: '', order_source: '',
+    page: 1, limit: 15, search: '', payment_method: '', payment_status: '', order_source: '', store_id: 'ALL',
   });
 
   const [datePreset, setDatePreset] = useState<string>('ALL');
@@ -42,7 +65,7 @@ export const OrderManagementView: React.FC = () => {
   };
 
   const handleResetFilters = () => {
-    setFilters({ page: 1, limit: 15, search: '', payment_method: '', payment_status: '', order_source: '' });
+    setFilters({ page: 1, limit: 15, search: '', payment_method: '', payment_status: '', order_source: '', store_id: 'ALL' });
     setDatePreset('ALL');
   };
 
@@ -56,6 +79,8 @@ export const OrderManagementView: React.FC = () => {
       <OrderFilterToolbar
         filters={filters}
         datePreset={datePreset}
+        availableStores={availableStores}
+        canSwitchStore={canSwitchStore}
         summary={summary}
         onDatePresetChange={handleDatePresetChange}
         onSearchChange={(text) => handleFilterChange('search', text)}

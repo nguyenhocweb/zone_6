@@ -11,6 +11,7 @@ export const StoreCreateSchema = z.object({
     .optional(),
   address: z.string().min(3, 'Địa chỉ phải từ 3 ký tự trở lên').trim(),
   phone: z.string().trim().optional().nullable(),
+  email: z.string().trim().email('Email không hợp lệ').optional().nullable().or(z.literal('')),
   image_url: z.string().trim().optional().nullable(),
   latitude: z.number().min(-90).max(90, 'Vĩ độ không hợp lệ'),
   longitude: z.number().min(-180).max(180, 'Kinh độ không hợp lệ'),
@@ -42,6 +43,7 @@ export interface StoreResponse {
   store_code: string;
   address: string;
   phone?: string | null;
+  email?: string | null;
   latitude: number;
   longitude: number;
   geofence_radius_meters: number;

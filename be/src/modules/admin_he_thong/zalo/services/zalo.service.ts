@@ -180,14 +180,18 @@ export class ZaloService {
     try {
       if (typeof this.client.getAllGroups === 'function') {
         const groupsResp = await this.client.getAllGroups();
-        const gridMap = groupsResp?.gridInfoMap || {};
+        const gridMap = groupsResp?.gridVerMap || groupsResp?.gridInfoMap || {};
         const groupIds = Object.keys(gridMap);
         if (groupIds.length === 0) return [];
 
         if (typeof this.client.getGroupInfo === 'function') {
           try {
-            const infoResp = await this.client.getGroupInfo(groupIds.slice(0, 50));
-            const gridInfoMap = infoResp?.gridInfoMap || {};
+            const gridInfoMap: Record<string, any> = {};
+            for (let i = 0; i < groupIds.length; i += 50) {
+              const chunk = groupIds.slice(i, i + 50);
+              const infoResp = await this.client.getGroupInfo(chunk);
+              Object.assign(gridInfoMap, infoResp?.gridInfoMap || {});
+            }
             return groupIds.map((id) => {
               const info = gridInfoMap[id];
               return {

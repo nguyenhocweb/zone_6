@@ -478,15 +478,22 @@ export const ScheduleMatrixTable: React.FC<Props> = ({
                               {isCheckingThis ? (
                                 <div className="w-3 h-3 rounded-full border-2 border-stone-400 border-t-transparent animate-spin shrink-0" />
                               ) : isCheckedIn ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleSlotCheckIn(e, slot, day, shiftKey)}
-                                  className="p-0.5 -ml-0.5 rounded text-emerald-600 dark:text-emerald-400 hover:scale-115 transition shrink-0"
-                                  title={`Đã điểm danh! Bấm để hủy tích cho ${slot.staff_name}`}
-                                >
-                                  <FiCheckCircle className="text-xs" />
-                                </button>
-                              ) : (
+                                userRole === "nhan_vien" ? (
+                                  <FiCheckCircle
+                                    className="text-xs text-emerald-600 dark:text-emerald-400 shrink-0"
+                                    title="Đã điểm danh"
+                                  />
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleSlotCheckIn(e, slot, day, shiftKey)}
+                                    className="p-0.5 -ml-0.5 rounded text-emerald-600 dark:text-emerald-400 hover:scale-115 transition shrink-0"
+                                    title={`Đã điểm danh! Bấm để hủy tích cho ${slot.staff_name}`}
+                                  >
+                                    <FiCheckCircle className="text-xs" />
+                                  </button>
+                                )
+                              ) : userRole !== "nhan_vien" ? (
                                 <button
                                   type="button"
                                   onClick={(e) => handleSlotCheckIn(e, slot, day, shiftKey)}
@@ -495,7 +502,7 @@ export const ScheduleMatrixTable: React.FC<Props> = ({
                                 >
                                   <FiCircle className="text-xs" />
                                 </button>
-                              )}
+                              ) : null}
                               <span className="truncate">{slot.staff_name}</span>
                             </span>
 

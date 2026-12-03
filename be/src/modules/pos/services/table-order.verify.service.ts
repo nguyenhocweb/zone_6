@@ -2,6 +2,7 @@ import { TableRepository } from '../../admin_he_thong/table/repositories/table.r
 import { StoreConfigModel } from '../../admin_he_thong/store-config/models/store-config.model.js';
 import { calculateDistanceMeters } from '../../../core/utils/geofence.js';
 import { NotFoundError } from '../../../core/errors.js';
+import { calculateOrderVatForStore } from '../utils/vat-calculator.util.js';
 
 export interface VerifyTableOrderResult {
   is_valid: boolean;
@@ -9,6 +10,7 @@ export interface VerifyTableOrderResult {
   allow_ordering: boolean;
   distance_meters: number;
   allowed_radius_meters: number;
+  active_vat_rate: number;
   store: {
     id: string;
     store_name: string;
@@ -70,12 +72,18 @@ export class TableOrderVerifyService {
       message = `Bạn đang ở cách quán ${distanceMeters}m (vượt quá bán kính cho phép ${allowedRadius}m). Vui lòng có mặt tại quán để quét mã gọi món!`;
     }
 
+    const { vatRate: activeVatRate } = await calculateOrderVatForStore({
+      storeDoc: storeConfig as any,
+      taxableAmount: 100000,
+    });
+
     return {
       is_valid: true,
       is_inside: isInside,
       allow_ordering: allowOrdering,
       distance_meters: distanceMeters,
       allowed_radius_meters: allowedRadius,
+      active_vat_rate: activeVatRate,
       store: {
         id: storeConfig._id.toString(),
         store_name: storeConfig.store_name,

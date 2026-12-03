@@ -7,20 +7,19 @@ import {
   FiEdit3,
   FiShield,
   FiDollarSign,
-  FiTag,
   FiPhone,
   FiLoader,
   FiCheckCircle,
   FiXCircle,
-  FiHome,
-  FiLock,
 } from 'react-icons/fi';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/shared/auth/hook/useAuth';
 import type { UserRole } from '@/features/shared/auth/type/auth.type';
 import type { StaffItem } from '../type/staff.type';
 import { useUpdateStaff } from '../hook/useUpdateStaff';
 import { useGetStores } from '@/features/admin_he_thong/store/hook/useGetStores';
 import type { Store } from '@/features/admin_he_thong/store/type/store.type';
+import { StaffStoreAssignmentField } from './StaffStoreAssignmentField';
 
 interface EditStaffModalProps {
   staff: StaffItem | null;
@@ -142,10 +141,10 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({ staff, isOpen, o
 
   const [hourlyRate, setHourlyRate] = useState<number>(18000);
   const [role, setRole] = useState<UserRole>('nhan_vien');
-  const [position, setPosition] = useState<string>('Nhân viên');
   const [phone, setPhone] = useState<string>('');
   const [isActive, setIsActive] = useState<boolean>(true);
   const [assignedStoreId, setAssignedStoreId] = useState<string | null>(null);
+  const [assignedStores, setAssignedStores] = useState<string[]>([]);
 
   useEffect(() => {
     setMounted(true);
@@ -160,14 +159,16 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({ staff, isOpen, o
     if (staff) {
       setHourlyRate(staff.hourly_rate || 18000);
       setRole(staff.role as UserRole);
-      setPosition(
-        ['Pha chế', 'Phục vụ', 'Thu ngân', 'Giữ xe', 'BARISTA', 'CASHIER', 'SERVICE', 'service', 'Pha chế & Phục vụ'].includes(staff.position || '')
-          ? 'Nhân viên'
-          : (staff.position || 'Nhân viên')
-      );
       setPhone(staff.phone || '');
       setIsActive(staff.is_active ?? true);
-      setAssignedStoreId(staff.assigned_store_id || null);
+      const initialStores =
+        Array.isArray(staff.assigned_stores) && staff.assigned_stores.length > 0
+          ? staff.assigned_stores
+          : staff.assigned_store_id
+          ? [staff.assigned_store_id]
+          : [];
+      setAssignedStores(initialStores);
+      setAssignedStoreId(staff.assigned_store_id || initialStores[0] || null);
     }
   }, [staff]);
 
@@ -175,16 +176,22 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({ staff, isOpen, o
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (role === 'quan_ly' && assignedStores.length === 0) {
+      toast.error('Vui lòng chọn ít nhất 1 cơ sở cho Quản lý!');
+      return;
+    }
+
     updateStaffMutation.mutate(
       {
         staffId: staff.id,
         payload: {
           hourly_rate: Number(hourlyRate) || 0,
           role,
-          position,
           phone: phone.trim() || undefined,
           is_active: isActive,
-          assigned_store_id: assignedStoreId,
+          assigned_store_id:
+            role === 'quan_ly' ? (assignedStores[0] || assignedStoreId || null) : assignedStoreId,
+          assigned_stores: role === 'quan_ly' ? assignedStores : [],
         },
       },
       {
@@ -315,79 +322,38 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({ staff, isOpen, o
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {/* Vị trí công tác */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
-                <FiTag className="text-stone-400 text-[11px]" />
-                <span>Vị trí công tác</span>
-              </label>
-              <select
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition cursor-pointer"
-              >
-                <option value="Nhân viên">Nhân viên</option>
-                <option value="Trưởng ca trực">Trưởng ca trực</option>
-                <option value="Phó ca chuyên vật liệu">Phó ca chuyên vật liệu</option>
-                <option value="Phó ca chuyên xếp lịch">Phó ca chuyên xếp lịch</option>
-                <option value="Quản lý cửa hàng">Quản lý cửa hàng</option>
-                <option value="Giám sát dịch vụ">Giám sát dịch vụ</option>
-              </select>
-            </div>
-
-            {/* Số điện thoại */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
-                <FiPhone className="text-stone-400 text-[11px]" />
-                <span>Số điện thoại</span>
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0988000001"
-                className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition font-mono"
-              />
-            </div>
+          {/* Số điện thoại */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
+              <FiPhone className="text-stone-400 text-[11px]" />
+              <span>Số điện thoại</span>
+            </label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0988000001"
+              className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition font-mono"
+            />
           </div>
 
           {/* Cơ sở / Chi nhánh trực thuộc */}
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <FiHome className="text-stone-400 text-[11px]" />
-                <span>Cơ sở / Chi nhánh trực thuộc</span>
-              </span>
-              {currentUser?.role === 'truong_ca' && (
-                <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                  <FiLock className="text-[10px] text-stone-400" /> Cố định theo cơ sở của bạn
-                </span>
-              )}
-            </label>
-            {currentUser?.role === 'truong_ca' ? (
-              <div className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] font-semibold flex items-center gap-2">
-                <FiHome className="text-xs text-stone-400" />
-                <span>
-                  {availableStores.find((s: Store) => s.id === assignedStoreId)?.store_name ||
-                    staff.assigned_store_name ||
-                    'Cơ sở trực thuộc của nhân viên'}
-                </span>
-              </div>
-            ) : (
-              <select
-                value={assignedStoreId || ''}
-                onChange={(e) => setAssignedStoreId(e.target.value || null)}
-                className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition cursor-pointer font-medium"
-              >
-                {availableStores.map((st: Store) => (
-                  <option key={st.id} value={st.id} className="bg-white dark:bg-[#1c1a17] text-stone-900 dark:text-[#efe9de]">
-                    {st.store_name} ({st.store_code})
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          <StaffStoreAssignmentField
+            role={role}
+            currentUserRole={currentUser?.role}
+            fallbackStoreName={staff.assigned_store_name || undefined}
+            availableStores={availableStores}
+            assignedStoreId={assignedStoreId}
+            assignedStores={assignedStores}
+            onChangeSingle={(storeId) => {
+              setAssignedStoreId(storeId);
+              setAssignedStores([]);
+            }}
+            onChangeMultiple={(storeIds) => {
+              setAssignedStores(storeIds);
+              setAssignedStoreId(storeIds[0] || null);
+            }}
+          />
 
           {/* Trạng Thái Hoạt Động (is_active) */}
           <div className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60">

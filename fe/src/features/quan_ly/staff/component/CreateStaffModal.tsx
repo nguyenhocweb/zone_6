@@ -9,10 +9,8 @@ import {
   FiMail,
   FiPhone,
   FiDollarSign,
-  FiTag,
   FiLoader,
   FiLock,
-  FiHome,
   FiCheckCircle,
   FiCopy,
   FiCheck,
@@ -23,6 +21,7 @@ import { useCreateStaff } from '../hook/useCreateStaff';
 import { useGetStores } from '@/features/admin_he_thong/store/hook/useGetStores';
 import type { Store } from '@/features/admin_he_thong/store/type/store.type';
 import { staffCreateFormSchema, type StaffCreateFormData } from '../schema/staff.create.schema';
+import { StaffStoreAssignmentField } from './StaffStoreAssignmentField';
 import { toast } from 'sonner';
 
 interface CreateStaffModalProps {
@@ -169,6 +168,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
     position: 'Nhân viên',
     hourly_rate: 18000,
     assigned_store_id: null,
+    assigned_stores: [],
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -188,6 +188,10 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
         ...prev,
         role: allowedRoleOptions[0].value,
         assigned_store_id: prev.assigned_store_id || defaultStoreId,
+        assigned_stores:
+          allowedRoleOptions[0].value === 'quan_ly' && defaultStoreId
+            ? [defaultStoreId]
+            : prev.assigned_stores || [],
       }));
     }
   }, [allowedRoleOptions, defaultStoreId]);
@@ -212,10 +216,23 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
       return;
     }
 
+    if (formData.role === 'quan_ly' && (!formData.assigned_stores || formData.assigned_stores.length === 0)) {
+      toast.error('Vui lòng chọn ít nhất 1 cơ sở cho Quản lý!');
+      return;
+    }
+
+    const normalizedPayload = {
+      ...parseResult.data,
+      assigned_store_id:
+        formData.role === 'quan_ly'
+          ? (formData.assigned_stores?.[0] || formData.assigned_store_id || null)
+          : formData.assigned_store_id,
+      assigned_stores:
+        formData.role === 'quan_ly' ? (formData.assigned_stores || []) : [],
+    };
+
     createStaffMutation.mutate(
-      {
-        ...parseResult.data,
-      },
+      normalizedPayload,
       {
         onSuccess: (res: any) => {
           const staff = res?.staff;
@@ -238,6 +255,8 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
             role: allowedRoleOptions[0]?.value || 'nhan_vien',
             position: 'Nhân viên',
             hourly_rate: 18000,
+            assigned_store_id: defaultStoreId,
+            assigned_stores: [],
           });
         },
       }
@@ -415,87 +434,51 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Số điện thoại */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
-                  <FiPhone className="text-stone-400 text-[11px]" />
-                  <span>Số điện thoại liên hệ</span>
-                </label>
-                <input
-                  type="tel"
-                  placeholder="0988000001"
-                  value={formData.phone || ''}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className={`w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border text-xs text-stone-900 dark:text-[#efe9de] placeholder-stone-400 focus:outline-none transition ${
-                    formErrors.phone
-                      ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-stone-200/80 dark:border-stone-700/60 focus:border-stone-400'
-                  }`}
-                />
-                {formErrors.phone && (
-                  <div className="text-[11px] text-rose-500 font-medium">{formErrors.phone}</div>
-                )}
-              </div>
-
-              {/* Vị trí công tác */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
-                  <FiTag className="text-stone-400 text-[11px]" />
-                  <span>Vị trí công tác</span>
-                </label>
-                <select
-                  value={formData.position}
-                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                  className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition cursor-pointer"
-                >
-                  <option value="Nhân viên">Nhân viên</option>
-                  <option value="Trưởng ca trực">Trưởng ca trực</option>
-                  <option value="Phó ca chuyên vật liệu">Phó ca chuyên vật liệu</option>
-                  <option value="Phó ca chuyên xếp lịch">Phó ca chuyên xếp lịch</option>
-                  <option value="Quản lý cửa hàng">Quản lý cửa hàng</option>
-                  <option value="Giám sát dịch vụ">Giám sát dịch vụ</option>
-                </select>
-              </div>
+            {/* Số điện thoại */}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
+                <FiPhone className="text-stone-400 text-[11px]" />
+                <span>Số điện thoại liên hệ</span>
+              </label>
+              <input
+                type="tel"
+                placeholder="0988000001"
+                value={formData.phone || ''}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className={`w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border text-xs text-stone-900 dark:text-[#efe9de] placeholder-stone-400 focus:outline-none transition ${
+                  formErrors.phone
+                    ? 'border-rose-400 focus:border-rose-500'
+                    : 'border-stone-200/80 dark:border-stone-700/60 focus:border-stone-400'
+                }`}
+              />
+              {formErrors.phone && (
+                <div className="text-[11px] text-rose-500 font-medium">{formErrors.phone}</div>
+              )}
             </div>
 
             {/* Cơ sở / Chi nhánh làm việc */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <FiHome className="text-stone-400 text-[11px]" />
-                  <span>Cơ sở / Chi nhánh trực thuộc</span>
-                  <span className="text-rose-500">*</span>
-                </span>
-                {currentUser?.role === 'truong_ca' && (
-                  <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                    <FiLock className="text-[10px] text-stone-400" /> Cố định theo cơ sở của bạn
-                  </span>
-                )}
-              </label>
-              {currentUser?.role === 'truong_ca' ? (
-                <div className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] font-semibold flex items-center gap-2">
-                  <FiHome className="text-xs text-stone-400" />
-                  <span>
-                    {availableStores.find((s: Store) => s.id === formData.assigned_store_id)?.store_name ||
-                      currentUser.assigned_store_name ||
-                      'Cơ sở trực thuộc của Trưởng ca'}
-                  </span>
-                </div>
-              ) : (
-                <select
-                  value={formData.assigned_store_id || ''}
-                  onChange={(e) => setFormData({ ...formData, assigned_store_id: e.target.value || null })}
-                  className="w-full py-2 px-3 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-900 dark:text-[#efe9de] focus:outline-none focus:border-stone-400 transition cursor-pointer font-medium"
-                >
-                  {availableStores.map((st: Store) => (
-                    <option key={st.id} value={st.id} className="bg-white dark:bg-[#1c1a17] text-stone-900 dark:text-[#efe9de]">
-                      {st.store_name} ({st.store_code})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
+            <StaffStoreAssignmentField
+              role={formData.role}
+              currentUserRole={currentUser?.role}
+              fallbackStoreName={currentUser?.assigned_store_name || undefined}
+              availableStores={availableStores}
+              assignedStoreId={formData.assigned_store_id || null}
+              assignedStores={formData.assigned_stores || []}
+              onChangeSingle={(storeId) =>
+                setFormData({
+                  ...formData,
+                  assigned_store_id: storeId,
+                  assigned_stores: [],
+                })
+              }
+              onChangeMultiple={(storeIds) =>
+                setFormData({
+                  ...formData,
+                  assigned_stores: storeIds,
+                  assigned_store_id: storeIds[0] || null,
+                })
+              }
+            />
 
             {/* Mức lương giờ */}
             <div className="space-y-1">

@@ -23,6 +23,7 @@ export const staffCreateFormSchema = z.object({
   ]),
   position: z.string().optional().default("service"),
   assigned_store_id: z.string().optional().nullable(),
+  assigned_stores: z.array(z.string()).optional().default([]),
   hourly_rate: z
     .number()
     .min(0, "Mức lương cơ sở không được âm")

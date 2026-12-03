@@ -4,22 +4,28 @@ import React, { useState, useEffect } from 'react';
 import { FaCheckCircle, FaCopy, FaTimes, FaQrcode, FaCheck, FaClock, FaExclamationTriangle, FaRedo } from 'react-icons/fa';
 import { toast } from 'sonner';
 import { useGetDefaultPayOSConfig } from '@/features/admin_he_thong/payos/hook/useGetDefaultPayOSConfig';
-import { TableOrderResult } from '../type/table-order.type';
+import { tableOrderService } from '../service/table-order.service';
+import { TableOrderResult, TableStoreInfo } from '../type/table-order.type';
+import { TablePaidReceiptView } from './TablePaidReceiptView';
 
 interface TableVietQrModalProps {
   order: TableOrderResult | null;
+  storeInfo?: TableStoreInfo;
   onClose: () => void;
   onCompleted: () => void;
 }
 
 export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
   order,
+  storeInfo,
   onClose,
   onCompleted,
 }) => {
   const [copiedAccount, setCopiedAccount] = useState(false);
   const [copiedContent, setCopiedContent] = useState(false);
   const [isDone, setIsDone] = useState(false);
+  const [paidAt, setPaidAt] = useState<string | undefined>(undefined);
+  const [paidCustomerIp, setPaidCustomerIp] = useState<string | undefined>(undefined);
 
   // Thời gian hiệu lực mã QR (10 phút = 600 giây)
   const [timeLeft, setTimeLeft] = useState(600);
@@ -30,6 +36,7 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
   const safeOrderCode = order?.orderCode || (order as any)?.order_code || '';
   const safeFinalAmount = Number(order?.finalAmount ?? (order as any)?.final_amount ?? 0);
   const safeTableNumber = order?.tableNumber || (order as any)?.table_number || 'Bàn Đã Chọn';
+  const safePayosQrCode = order?.payosQrCode || (order as any)?.payos_qr_code || '';
 
   // Đếm ngược 10 phút
   useEffect(() => {
@@ -64,15 +71,16 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Tự động kiểm tra trạng thái thanh toán từ PayOS Webhook (chỉ khi chưa hết hạn)
+  // Tự động kiểm tra trạng thái thanh toán từ PayOS Webhook / PayOS Sync API (chỉ khi chưa hết hạn)
   useEffect(() => {
     if (!safeOrderCode || isDone || isExpired) return;
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/v1/pos/order-status/${encodeURIComponent(safeOrderCode)}`);
-        const json = await res.json();
-        if (json?.data?.paymentStatus === 'COMPLETED') {
+        const statusData = await tableOrderService.getOrderStatus(safeOrderCode);
+        if (statusData?.paymentStatus === 'COMPLETED') {
+          setPaidAt(statusData.paidAt || new Date().toISOString());
+          setPaidCustomerIp(statusData.customerIp);
           setIsDone(true);
           toast.success('🎉 Quầy Bar đã nhận được thanh toán thành công!');
         }
@@ -91,9 +99,11 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
   const accountNo = defaultPayOS?.account_number || '093588454123';
   const accountName = defaultPayOS?.account_holder_name || 'NGUYEN VAN NGUYEN';
 
-  const qrUrl = `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${safeFinalAmount}&addInfo=${encodeURIComponent(
-    safeOrderCode
-  )}&accountName=${encodeURIComponent(accountName)}`;
+  const qrUrl = safePayosQrCode
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(safePayosQrCode)}`
+    : `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${safeFinalAmount}&addInfo=${encodeURIComponent(
+        safeOrderCode
+      )}&accountName=${encodeURIComponent(accountName)}`;
 
   const handleRenewTime = () => {
     setTimeLeft(600);
@@ -119,19 +129,21 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#12141a] border border-[#d4af37]/40 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl shadow-[#d4af37]/10 flex flex-col animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-stone-900/60 dark:bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#12141a] border border-stone-200 dark:border-[#d4af37]/40 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl shadow-stone-900/15 dark:shadow-[#d4af37]/10 flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {!isDone ? (
           <>
             {/* Header */}
-            <div className="p-4 border-b border-[#212532] flex items-center justify-between bg-[#181b24]/50">
+            <div className="p-4 border-b border-stone-200 dark:border-[#212532] flex items-center justify-between bg-stone-50 dark:bg-[#181b24]/50">
               <div className="flex items-center gap-2">
-                <FaQrcode className="text-[#d4af37]" />
-                <h3 className="text-sm font-extrabold text-white">Thanh Toán VietQR Tại Bàn</h3>
+                <FaQrcode className="text-amber-600 dark:text-[#d4af37]" />
+                <h3 className="text-sm font-extrabold text-stone-900 dark:text-white">
+                  Thanh Toán VietQR Tại Bàn
+                </h3>
               </div>
               <button
                 onClick={onClose}
-                className="w-7 h-7 rounded-full bg-[#181b24] text-[#a0a5b5] hover:text-white flex items-center justify-center text-xs"
+                className="w-7 h-7 rounded-full bg-stone-200/80 dark:bg-[#181b24] text-stone-500 dark:text-[#a0a5b5] hover:text-stone-900 dark:hover:text-white flex items-center justify-center text-xs cursor-pointer"
               >
                 <FaTimes />
               </button>
@@ -171,17 +183,17 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
                   </div>
 
                   {/* Countdown Timer */}
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181b24] border border-[#212532] text-xs">
-                    <FaClock className={`text-xs ${timeLeft < 120 ? 'text-rose-400 animate-pulse' : 'text-[#d4af37]'}`} />
-                    <span className="text-[#a0a5b5]">Hiệu lực:</span>
-                    <span className={`font-mono font-bold ${timeLeft < 120 ? 'text-rose-400' : 'text-white'}`}>
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-[#181b24] border border-stone-200 dark:border-[#212532] text-xs">
+                    <FaClock className={`text-xs ${timeLeft < 120 ? 'text-rose-500 animate-pulse' : 'text-amber-600 dark:text-[#d4af37]'}`} />
+                    <span className="text-stone-500 dark:text-[#a0a5b5]">Hiệu lực:</span>
+                    <span className={`font-mono font-bold ${timeLeft < 120 ? 'text-rose-500' : 'text-stone-900 dark:text-white'}`}>
                       {formatCountdown(timeLeft)}
                     </span>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-xs text-[#a0a5b5]">Số tiền thanh toán:</div>
-                    <div className="text-xl font-mono font-black text-[#d4af37]">
+                    <div className="text-xs text-stone-500 dark:text-[#a0a5b5]">Số tiền thanh toán:</div>
+                    <div className="text-xl font-mono font-black text-amber-700 dark:text-[#d4af37]">
                       {safeFinalAmount.toLocaleString('vi-VN')} đ
                     </div>
                   </div>
@@ -189,40 +201,40 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
               )}
 
               {/* Bank Details Table */}
-              <div className="w-full bg-[#181b24] border border-[#212532] rounded-2xl p-3 space-y-2 text-left text-xs">
+              <div className="w-full bg-stone-50 dark:bg-[#181b24] border border-stone-200 dark:border-[#212532] rounded-2xl p-3 space-y-2 text-left text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#a0a5b5]">Ngân hàng:</span>
-                  <span className="font-bold text-white">MB Bank (Quân Đội)</span>
+                  <span className="text-stone-500 dark:text-[#a0a5b5]">Ngân hàng:</span>
+                  <span className="font-bold text-stone-900 dark:text-white">MB Bank (Quân Đội)</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#a0a5b5]">Số TK:</span>
-                  <div className="flex items-center gap-1.5 font-mono font-black text-white">
+                  <span className="text-stone-500 dark:text-[#a0a5b5]">Số TK:</span>
+                  <div className="flex items-center gap-1.5 font-mono font-black text-stone-900 dark:text-white">
                     <span>{accountNo}</span>
                     <button
                       onClick={() => handleCopy(accountNo, 'account')}
-                      className="text-[#d4af37] hover:text-white transition"
+                      className="text-amber-600 dark:text-[#d4af37] hover:opacity-80 transition cursor-pointer"
                     >
-                      {copiedAccount ? <FaCheck className="text-emerald-400 text-xs" /> : <FaCopy className="text-xs" />}
+                      {copiedAccount ? <FaCheck className="text-emerald-500 text-xs" /> : <FaCopy className="text-xs" />}
                     </button>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#a0a5b5]">Nội dung:</span>
-                  <div className="flex items-center gap-1.5 font-mono font-black text-[#d4af37]">
+                  <span className="text-stone-500 dark:text-[#a0a5b5]">Nội dung:</span>
+                  <div className="flex items-center gap-1.5 font-mono font-black text-amber-700 dark:text-[#d4af37]">
                     <span>{safeOrderCode}</span>
                     <button
                       onClick={() => handleCopy(safeOrderCode, 'content')}
-                      className="text-[#d4af37] hover:text-white transition"
+                      className="text-amber-600 dark:text-[#d4af37] hover:opacity-80 transition cursor-pointer"
                     >
-                      {copiedContent ? <FaCheck className="text-emerald-400 text-xs" /> : <FaCopy className="text-xs" />}
+                      {copiedContent ? <FaCheck className="text-emerald-500 text-xs" /> : <FaCopy className="text-xs" />}
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 text-xs font-semibold">
+              <div className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
@@ -232,37 +244,19 @@ export const TableVietQrModal: React.FC<TableVietQrModalProps> = ({
             </div>
           </>
         ) : (
-          /* Confirmation Screen */
-          <div className="p-6 text-center space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-3xl mx-auto shadow-xl">
-              <FaCheckCircle />
-            </div>
-
-            <div>
-              <h3 className="text-base font-black text-white">Đã Gửi Đơn Tới Quầy Bar!</h3>
-              <p className="text-xs text-[#a0a5b5] mt-1 leading-relaxed">
-                Mã đơn: <strong className="text-[#d4af37] font-mono">{safeOrderCode}</strong>
-              </p>
-              <p className="text-xs text-[#a0a5b5] mt-1">
-                Bàn: <strong className="text-white">{safeTableNumber}</strong>
-              </p>
-            </div>
-
-            <div className="p-3 bg-[#181b24] rounded-2xl border border-[#212532] text-xs text-[#a0a5b5]">
-              Quầy Bar đang tiến hành pha chế. Nhân viên sẽ mang đồ uống ra bàn của bạn trong ít phút!
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                onCompleted();
-                onClose();
-              }}
-              className="w-full py-3 px-4 rounded-xl bg-[#181b24] border border-[#d4af37]/40 text-[#d4af37] font-bold text-xs hover:bg-[#d4af37]/10 transition"
-            >
-              Tiếp Tục Xem Thực Đơn
-            </button>
-          </div>
+          <TablePaidReceiptView
+            order={{
+              ...order,
+              paymentStatus: 'COMPLETED',
+              paidAt: paidAt || order.paidAt,
+              customerIp: paidCustomerIp || order.customerIp,
+            }}
+            storeInfo={storeInfo}
+            onClose={() => {
+              onCompleted();
+              onClose();
+            }}
+          />
         )}
       </div>
     </div>

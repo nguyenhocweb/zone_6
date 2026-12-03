@@ -6,10 +6,13 @@ import {
   FaExclamationTriangle, FaRedo, FaReceipt,
 } from 'react-icons/fa';
 import { toast } from 'sonner';
-import { TableOrderResult } from '../type/table-order.type';
+import { tableOrderService } from '../service/table-order.service';
+import { TableOrderResult, TableStoreInfo } from '../type/table-order.type';
+import { TablePaidReceiptView } from './TablePaidReceiptView';
 
 interface TableCashBillModalProps {
   order: TableOrderResult | null;
+  storeInfo?: TableStoreInfo;
   onClose: () => void;
   onCompleted: () => void;
   onReorder?: () => void;
@@ -17,12 +20,15 @@ interface TableCashBillModalProps {
 
 export const TableCashBillModal: React.FC<TableCashBillModalProps> = ({
   order,
+  storeInfo,
   onClose,
   onCompleted,
   onReorder,
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [paidAt, setPaidAt] = useState<string | undefined>(undefined);
+  const [paidCustomerIp, setPaidCustomerIp] = useState<string | undefined>(undefined);
   const [isCancelled, setIsCancelled] = useState(false);
   const [cancelReason, setCancelReason] = useState<string>('');
 
@@ -63,10 +69,10 @@ export const TableCashBillModal: React.FC<TableCashBillModalProps> = ({
     if (!safeOrderCode || isSuccess || isCancelled) return;
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/v1/pos/order-status/${encodeURIComponent(safeOrderCode)}`);
-        const json = await res.json();
-        const data = json?.data;
+        const data = await tableOrderService.getOrderStatus(safeOrderCode);
         if (data?.paymentStatus === 'COMPLETED') {
+          setPaidAt(data.paidAt || new Date().toISOString());
+          setPaidCustomerIp(data.customerIp);
           setIsSuccess(true);
           toast.success('🎉 Quầy Bar đã nhận được thanh toán tiền mặt!');
         } else if (data?.paymentStatus === 'CANCELLED' || data?.isExpired) {
@@ -126,37 +132,18 @@ export const TableCashBillModal: React.FC<TableCashBillModalProps> = ({
         {/* Modal Body */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
           {isSuccess ? (
-            /* TRẠNG THÁI: THANH TOÁN THÀNH CÔNG */
-            <div className="py-6 flex flex-col items-center text-center space-y-4 animate-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-500 text-emerald-500 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/20">
-                <FaCheckCircle />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
-                  THANH TOÁN THÀNH CÔNG!
-                </h4>
-                <p className="text-xs text-stone-600 dark:text-stone-300 max-w-xs mx-auto">
-                  Thu ngân ca trực đã xác nhận nhận đủ{' '}
-                  <strong className="text-stone-900 dark:text-white font-mono">
-                    {safeFinalAmount.toLocaleString('vi-VN')} đ
-                  </strong>.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 text-left text-xs text-emerald-800 dark:text-emerald-300 w-full space-y-1">
-                <p className="font-bold flex items-center gap-1.5 text-xs">
-                  <FaCheck className="text-[11px]" /> Đơn #{safeOrderCode} đã chuyển pha chế
-                </p>
-                <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
-                  Quầy Bar đang chuẩn bị đồ uống và phục vụ tới tận {safeTableNumber}!
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onCompleted}
-                className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition active:scale-95 shadow-md shadow-emerald-600/20 cursor-pointer"
-              >
-                Hoàn Tất & Đóng
-              </button>
+            <div className="-m-4 sm:-m-5">
+              <TablePaidReceiptView
+                order={{
+                  ...order,
+                  paymentStatus: 'COMPLETED',
+                  paidAt: paidAt || order.paidAt,
+                  customerIp: paidCustomerIp || order.customerIp,
+                }}
+                storeInfo={storeInfo}
+                closeLabel="Hoàn Tất & Đóng"
+                onClose={onCompleted}
+              />
             </div>
           ) : isCancelled ? (
             /* TRẠNG THÁI: ĐƠN ĐÃ TỰ ĐỘNG HỦY */

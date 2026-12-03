@@ -10,6 +10,7 @@ export function mapStoreDoc(doc: IStoreConfigDoc): StoreResponse {
     store_code: doc.store_code || `Z6-${doc._id.toString().slice(-4).toUpperCase()}`,
     address: doc.address,
     phone: doc.phone ?? null,
+    email: doc.email ?? null,
     latitude: doc.latitude,
     longitude: doc.longitude,
     geofence_radius_meters: doc.geofence_radius_meters ?? 100,

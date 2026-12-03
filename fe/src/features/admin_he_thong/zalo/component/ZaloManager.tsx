@@ -187,7 +187,11 @@ export const ZaloManager: React.FC = () => {
 
   const isReady = statusData?.status === 'ready';
 
-  const { data: groupsData } = useZaloGroups(isAdmin && isReady);
+  const {
+    data: groupsData,
+    isLoading: isGroupsLoading,
+    refetch: refetchGroups,
+  } = useZaloGroups(isAdmin && isReady);
 
   useEffect(() => {
     if (remoteChannels && remoteChannels.length > 0) {
@@ -195,7 +199,7 @@ export const ZaloManager: React.FC = () => {
     } else {
       const defaults: ZaloChannelConfig[] = DEFAULT_CHANNEL_TYPES.map((type) => {
         const meta = CHANNEL_METADATA[type];
-        const suggestedGroupName = `[Z6 - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
+        const suggestedGroupName = `[GP - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
         return {
           storeId: selectedStore.id,
           channelType: type,
@@ -622,7 +626,10 @@ export const ZaloManager: React.FC = () => {
             <div className="space-y-2 text-xs">
               {DEFAULT_CHANNEL_TYPES.map((type) => {
                 const meta = CHANNEL_METADATA[type];
-                const suggested = `[Z6 - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
+                const currentChannel = channels.find((c) => c.channelType === type);
+                const suggested =
+                  currentChannel?.groupName ||
+                  `[GP - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
                 const isCopied = copiedKey === `suggest_${type}`;
                 return (
                   <div
@@ -671,9 +678,7 @@ export const ZaloManager: React.FC = () => {
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800">
                   <strong className="text-stone-900 dark:text-[#efe9de]">Cách 1: Chọn từ danh sách Zalo</strong>
                   <p className="mt-0.5 text-[11px]">
-                    Khi Bot đã đăng nhập, ở mỗi thẻ kênh bên phải có nút{' '}
-                    <span className="font-semibold text-stone-800 dark:text-stone-200">"Chọn từ nhóm đã tham gia"</span>,
-                    chỉ cần click chọn là hệ thống tự điền ID!
+                    Khi Bot đã đăng nhập, danh sách ID nhóm sẽ tự động hiển thị ngay bên dưới để bạn bấm gán nhanh vào từng kênh!
                   </p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800">
@@ -684,6 +689,104 @@ export const ZaloManager: React.FC = () => {
                     Dãy số sau chữ <code className="font-mono font-semibold">/g/</code> chính là Grid ID.
                   </p>
                 </div>
+              </div>
+            )}
+
+            {/* Danh sách ID nhóm tự động lấy sau khi quét QR đăng nhập Zalo */}
+            {isReady && (
+              <div className="pt-3 border-t border-stone-200/80 dark:border-stone-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-stone-800 dark:text-stone-200">
+                    Nhóm Zalo đã tham gia ({groupsData?.length || 0})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void refetchGroups()}
+                    disabled={isGroupsLoading}
+                    className="inline-flex items-center gap-1 text-[11px] text-stone-600 dark:text-stone-300 hover:underline cursor-pointer"
+                  >
+                    <FiRefreshCw className={`w-3 h-3 ${isGroupsLoading ? 'animate-spin' : ''}`} />
+                    <span>Làm mới</span>
+                  </button>
+                </div>
+
+                {isGroupsLoading ? (
+                  <p className="text-[11px] text-stone-400 py-3 text-center">
+                    Đang tải danh sách ID nhóm từ Zalo...
+                  </p>
+                ) : !groupsData || groupsData.length === 0 ? (
+                  <p className="text-[11px] text-stone-400 py-3 text-center">
+                    Chưa tìm thấy nhóm Zalo nào. Hãy tạo hoặc tham gia nhóm rồi bấm Làm mới.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {groupsData.map((g) => {
+                      const isGroupIdCopied = copiedKey === `gid_${g.id}`;
+                      return (
+                        <div
+                          key={g.id}
+                          className="p-2.5 rounded-2xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-stone-900 dark:text-[#efe9de] truncate">
+                                {g.name}
+                              </p>
+                              <p className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+                                ID: {g.id} {g.totalMembers ? `• ${g.totalMembers} TV` : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopySuggestedName(g.id, `gid_${g.id}`)}
+                              className="p-1.5 rounded-lg bg-white dark:bg-[#1c1a17] border border-stone-200 dark:border-stone-700 text-stone-500 hover:text-stone-900 dark:hover:text-white shrink-0 cursor-pointer"
+                              title="Sao chép ID nhóm"
+                            >
+                              {isGroupIdCopied ? (
+                                <FiCheck className="w-3 h-3 text-emerald-500" />
+                              ) : (
+                                <FiCopy className="w-3 h-3" />
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1">
+                            {[
+                              { type: 'CHECKIN' as ZaloChannelType, label: 'Check-in' },
+                              { type: 'MATERIAL' as ZaloChannelType, label: 'Kho' },
+                              { type: 'SCHEDULE' as ZaloChannelType, label: 'Lịch' },
+                              { type: 'GENERAL' as ZaloChannelType, label: 'Chung' },
+                            ].map((btn) => {
+                              const currentTarget = channels.find(
+                                (c) => c.channelType === btn.type
+                              )?.targetId;
+                              const isAssigned = currentTarget === g.id;
+                              return (
+                                <button
+                                  key={btn.type}
+                                  type="button"
+                                  onClick={() => {
+                                    handleUpdateChannelField(btn.type, 'targetId', g.id);
+                                    handleUpdateChannelField(btn.type, 'groupName', g.name);
+                                    handleUpdateChannelField(btn.type, 'targetName', g.name);
+                                    toast.success(`Đã gán "${g.name}" (${g.id}) vào kênh ${btn.label}`);
+                                  }}
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                                    isAssigned
+                                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
+                                      : 'bg-white dark:bg-[#1c1a17] border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-amber-500'
+                                  }`}
+                                >
+                                  {isAssigned ? `✓ ${btn.label}` : `+ ${btn.label}`}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -721,7 +824,7 @@ export const ZaloManager: React.FC = () => {
                 channels.find((c) => c.channelType === channelType) || {
                   storeId: selectedStore.id,
                   channelType,
-                  groupName: `[Z6 - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`,
+                  groupName: `[GP - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`,
                   targetId: '',
                   targetName: '',
                   threadType: 'group',
@@ -730,7 +833,9 @@ export const ZaloManager: React.FC = () => {
                   lastSentAt: null,
                 };
 
-              const suggestedName = `[Z6 - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
+              const suggestedName =
+                channelConfig.groupName ||
+                `[GP - ${selectedStore.shortCode}] ${meta.suggestedIcon} ${meta.channelNameRaw}`;
               const isCopied = copiedKey === `card_${channelType}`;
               const isTesting = testingChannel === channelType;
 
@@ -780,10 +885,10 @@ export const ZaloManager: React.FC = () => {
                     </p>
                   </div>
 
-                  {/* Tên nhóm chuẩn đề xuất */}
-                  <div className="p-2.5 rounded-2xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 space-y-1">
+                  {/* Tên nhóm gợi ý (Cho phép chỉnh sửa trực tiếp) */}
+                  <div className="p-2.5 rounded-2xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] text-stone-400 dark:text-stone-500 font-medium">
-                      <span>Tên nhóm gợi ý:</span>
+                      <span>Tên nhóm gợi ý (có thể sửa):</span>
                       <button
                         type="button"
                         onClick={() => handleCopySuggestedName(suggestedName, `card_${channelType}`)}
@@ -793,9 +898,15 @@ export const ZaloManager: React.FC = () => {
                         {isCopied ? 'Đã copy' : 'Sao chép'}
                       </button>
                     </div>
-                    <p className="text-xs font-mono text-stone-800 dark:text-stone-200 font-medium break-all select-all">
-                      {suggestedName}
-                    </p>
+                    <input
+                      type="text"
+                      value={suggestedName}
+                      onChange={(e) => {
+                        handleUpdateChannelField(channelType, 'groupName', e.target.value);
+                        handleUpdateChannelField(channelType, 'targetName', e.target.value);
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1c1a17] border border-stone-200/80 dark:border-stone-700/70 text-xs font-mono text-stone-800 dark:text-stone-200 font-medium focus:outline-none focus:border-stone-400"
+                    />
                   </div>
 
                   {/* ID Nhóm & Chọn Nhanh Từ Zalo */}

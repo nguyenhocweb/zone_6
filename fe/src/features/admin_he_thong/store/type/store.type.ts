@@ -5,6 +5,7 @@ export interface Store {
   store_code: string;
   address: string;
   phone?: string | null;
+  email?: string | null;
   image_url?: string | null;
   latitude: number;
   longitude: number;
@@ -34,6 +35,7 @@ export interface StoreCreatePayload {
   store_code?: string;
   address: string;
   phone?: string | null;
+  email?: string | null;
   image_url?: string | null;
   latitude: number;
   longitude: number;

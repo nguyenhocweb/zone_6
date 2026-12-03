@@ -31,6 +31,7 @@ import {
   FiMoon,
   FiMessageSquare,
   FiCheck,
+  FiBarChart2,
 } from "react-icons/fi";
 import { useScheduleNotifications } from "@/features/shared/notifications/hook/useScheduleNotifications";
 import { useTheme } from "@/core/providers/ThemeProvider";
@@ -107,6 +108,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     user.role === "admin_he_thong" || user.role === "quan_ly";
 
   const canManageStores = user.role === "admin_he_thong";
+  const canViewAdminAnalytics = user.role === "admin_he_thong";
   const canConfigZalo = user.role === "admin_he_thong";
   const canConfigPayOS = user.role === "admin_he_thong";
 
@@ -117,6 +119,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     user.role === "pho_ca_lam_lich";
 
   // Xác định active state
+  const isAdminAnalyticsActive =
+    pathname === "/admin-dashboard" || pathname.startsWith("/admin-dashboard");
   const isScheduleActive = pathname === "/" || pathname === "/schedule";
   const isPosActive = pathname === "/pos" || pathname.startsWith("/pos");
   const isTablesActive = pathname === "/tables" || pathname.startsWith("/tables");
@@ -250,6 +254,23 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {/* Danh Sách Chức Năng (Cuộn riêng) */}
             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 -mr-1">
+              {/* Dashboard Báo Cáo & Thống Kê Toàn Chuỗi (Chỉ Admin Hệ Thống) */}
+              {canViewAdminAnalytics && (
+                <Link
+                  href="/admin-dashboard"
+                  id="tab-btn-admin-dashboard"
+                  data-testid="tab-admin-dashboard"
+                  className={getNavItemClass(isAdminAnalyticsActive)}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={getIconClass(isAdminAnalyticsActive)}>
+                      <FiBarChart2 />
+                    </div>
+                    <span className="truncate">Báo Cáo Toàn Chuỗi</span>
+                  </div>
+                </Link>
+              )}
+
               {/* Cảnh Báo Ca Làm */}
               {canReceiveNotifications && (
                 <Link
@@ -273,7 +294,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 </Link>
               )}
 
-              {/* Xếp Lịch Go Cà Phê}
+              {/* Lịch Làm Việc & Xếp Ca */}
               <Link
                 href="/schedule"
                 id="tab-btn-scheduling"
@@ -284,7 +305,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <div className={getIconClass(isScheduleActive)}>
                     <FiCalendar />
                   </div>
-                  <span className="truncate">Xếp Lịch Go Cà Phêpan>
+                  <span className="truncate">
+                    {user.role === "nhan_vien" ? "Lịch Làm Hàng Tuần" : "Xếp Lịch Go Cà Phê"}
+                  </span>
                 </div>
               </Link>
 

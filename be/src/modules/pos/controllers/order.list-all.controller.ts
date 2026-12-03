@@ -7,12 +7,38 @@ const service = new OrderListAllService();
 
 export const listAllOrdersController = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user as any;
-  const storeId = (req.query.store_id as string) || user?.assigned_store_id || user?.store_id;
+  const requestedStoreId = typeof req.query.store_id === 'string' ? req.query.store_id.trim() : '';
+
+  let resolvedStoreId: string | string[] | undefined;
+
+  if (user?.role === 'admin_he_thong') {
+    if (requestedStoreId && requestedStoreId !== 'ALL') {
+      resolvedStoreId = requestedStoreId;
+    } else {
+      resolvedStoreId = undefined; // Toàn chuỗi
+    }
+  } else if (user?.role === 'quan_ly') {
+    const managed: string[] = Array.isArray(user.assigned_stores) && user.assigned_stores.length > 0
+      ? user.assigned_stores.map((s: any) => String(s))
+      : user.assigned_store_id
+      ? [String(user.assigned_store_id)]
+      : [];
+
+    if (requestedStoreId && requestedStoreId !== 'ALL') {
+      resolvedStoreId = managed.length === 0 || managed.includes(requestedStoreId)
+        ? requestedStoreId
+        : managed[0];
+    } else {
+      resolvedStoreId = managed.length > 0 ? managed : undefined;
+    }
+  } else {
+    resolvedStoreId = user?.assigned_store_id || user?.store_id || requestedStoreId || undefined;
+  }
 
   const result = await service.execute({
-    store_id: storeId,
-    startDate: req.query.startDate as string,
-    endDate: req.query.endDate as string,
+    store_id: resolvedStoreId,
+    startDate: (req.query.startDate || req.query.from_date) as string,
+    endDate: (req.query.endDate || req.query.to_date) as string,
     shift_id: req.query.shift_id as string,
     table_number: req.query.table_number as string,
     payment_status: req.query.payment_status as string,

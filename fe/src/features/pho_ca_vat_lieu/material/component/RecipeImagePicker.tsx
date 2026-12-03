@@ -7,7 +7,6 @@ import {
   FiTrash2,
   FiLink,
   FiCheckCircle,
-  FiFolder,
   FiLoader,
 } from "react-icons/fi";
 import { toast } from "sonner";
@@ -70,8 +69,6 @@ export const RecipeImagePicker: React.FC<RecipeImagePickerProps> = ({
     }
   };
 
-  const displayFolder = `zone_6/menu/${itemId || "{id món}"}`;
-
   return (
     <div className="space-y-2.5 text-stone-900 dark:text-[#efe9de]">
       {/* Header & Chọn chế độ */}
@@ -105,16 +102,6 @@ export const RecipeImagePicker: React.FC<RecipeImagePickerProps> = ({
             Dán URL
           </button>
         </div>
-      </div>
-
-      {/* Cloudinary Target Folder Badge */}
-      <div className="flex items-center justify-between text-[11px] px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-[#25221e]/50 border border-stone-200/80 dark:border-stone-800">
-        <div className="flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
-          <FiFolder className="text-stone-400" />
-          <span>Thư mục Cloudinary:</span>
-          <span className="font-mono text-stone-800 dark:text-stone-200 font-semibold">{displayFolder}</span>
-        </div>
-        <span className="text-[10px] text-stone-400">Ký bảo mật SHA-1</span>
       </div>
 
       {/* Chế độ 1: Tải tệp từ máy tính */}

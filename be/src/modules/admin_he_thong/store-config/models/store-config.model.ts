@@ -5,6 +5,7 @@ export interface IStoreConfigDoc extends Document {
   store_code?: string;
   address: string;
   phone?: string;
+  email?: string;
   image_url?: string;
   latitude: number;
   longitude: number;
@@ -51,6 +52,12 @@ const StoreConfigSchema = new Schema<IStoreConfigDoc>(
       type: String,
       default: null,
       trim: true,
+    },
+    email: {
+      type: String,
+      default: null,
+      trim: true,
+      lowercase: true,
     },
     image_url: {
       type: String,

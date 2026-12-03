@@ -23,6 +23,17 @@ export const CustomerMenu: React.FC<CustomerMenuProps> = ({
     return [];
   }, [recipes]);
 
+  const customerRecipes: any[] = useMemo(() => {
+    return safeRecipes.filter((item: any) => {
+      if (!item) return false;
+      if (item.type && item.type !== 'customer_product') return false;
+      if (item.product_type && item.product_type !== 'customer_product') return false;
+      if (item.is_active === false) return false;
+      if (Number(item.price || item.selling_price || 0) <= 0) return false;
+      return true;
+    });
+  }, [safeRecipes]);
+
   const safeCategories: any[] = useMemo(() => {
     let rawList: any[] = [];
     if (Array.isArray(categories)) {
@@ -36,9 +47,9 @@ export const CustomerMenu: React.FC<CustomerMenuProps> = ({
       return filtered;
     }
 
-    // Fallback: Tự động trích xuất danh mục từ danh sách món ăn nếu API categories trả về rỗng
+    // Fallback: Tự động trích xuất danh mục từ danh sách món phục vụ khách nếu API categories trả về rỗng
     const catMap = new Map<string, { id: string; name: string }>();
-    safeRecipes.forEach((r: any) => {
+    customerRecipes.forEach((r: any) => {
       const catName = r.category || r.category_name;
       if (catName && !catMap.has(catName)) {
         catMap.set(catName, {
@@ -48,15 +59,10 @@ export const CustomerMenu: React.FC<CustomerMenuProps> = ({
       }
     });
     return Array.from(catMap.values());
-  }, [categories, safeRecipes]);
+  }, [categories, customerRecipes]);
 
   const filteredRecipes = useMemo(() => {
-    return safeRecipes.filter((item: any) => {
-      if (!item) return false;
-      // Chỉ hiện món phục vụ khách
-      if (item.product_type && item.product_type !== 'customer_product') {
-        return false;
-      }
+    return customerRecipes.filter((item: any) => {
       // Lọc danh mục
       if (selectedCategory !== 'ALL') {
         const itemCat = item.category_id || item.category;
@@ -78,7 +84,7 @@ export const CustomerMenu: React.FC<CustomerMenuProps> = ({
       }
       return true;
     });
-  }, [safeRecipes, selectedCategory, searchQuery]);
+  }, [customerRecipes, selectedCategory, searchQuery]);
 
   return (
     <div className="w-full space-y-5 pb-28 lg:pb-8">
@@ -114,7 +120,7 @@ export const CustomerMenu: React.FC<CustomerMenuProps> = ({
               : 'bg-white dark:bg-[#1a1815] border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
-          Tất Cả Món ({safeRecipes.length})
+          Tất Cả Món ({customerRecipes.length})
         </button>
 
         {safeCategories.map((cat) => {

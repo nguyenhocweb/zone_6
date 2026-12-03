@@ -26,6 +26,7 @@ export interface IOrder extends Document {
   customer_phone?: string;
   device_id?: string;
   device_name?: string;
+  customer_ip?: string;
   order_source: 'STAFF_POS' | 'CUSTOMER_TABLE_QR';
   customer_lat?: number;
   customer_lng?: number;
@@ -87,6 +88,7 @@ const OrderSchema = new Schema<IOrder>(
     customer_phone: { type: String, default: null, index: true },
     device_id: { type: String, default: null, index: true },
     device_name: { type: String, default: null },
+    customer_ip: { type: String, default: null, index: true },
     order_source: {
       type: String,
       enum: ['STAFF_POS', 'CUSTOMER_TABLE_QR'],

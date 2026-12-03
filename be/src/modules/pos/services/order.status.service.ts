@@ -5,6 +5,7 @@ import { TableRepository } from '../../admin_he_thong/table/repositories/table.r
 import { NotFoundError, ConflictError } from '../../../core/errors.js';
 import { emitPosEvent } from '../socket/pos.socket.js';
 import { emitTableEvent } from '../../admin_he_thong/table/socket/table.socket.js';
+import { PayOSPaymentService } from '../../admin_he_thong/payos/services/payos-payment.service.js';
 
 export class OrderStatusService {
   private orderRepo: OrderRepository;
@@ -70,6 +71,62 @@ export class OrderStatusService {
       };
     }
 
+    if (
+      order.payment_method === 'VIETQR' &&
+      order.payment_status === 'PENDING' &&
+      order.payos_order_code
+    ) {
+      const payosService = new PayOSPaymentService();
+      const payosInfo = await payosService.getPaymentLinkInfo(order.payos_order_code);
+      if (
+        payosInfo &&
+        (payosInfo.status === 'PAID' ||
+          (payosInfo.amountPaid > 0 && payosInfo.amountPaid >= order.final_amount))
+      ) {
+        const paidAt = new Date();
+        const updatedOrder = await this.orderRepo.updatePaymentStatus(
+          order._id.toString(),
+          'COMPLETED',
+          {
+            paid_at: paidAt,
+            paid_by_name: 'Cổng PayOS MBBank VietQR (Sync)',
+            payment_method: 'VIETQR',
+            payos_amount_received: payosInfo.amountPaid,
+          }
+        );
+
+        if (order.store_id) {
+          const storeIdStr = order.store_id.toString();
+          emitPosEvent(storeIdStr, 'pos:payment_success', {
+            orderId: order._id.toString(),
+            orderCode: order.order_code,
+            amount: order.final_amount,
+            receivedAmount: payosInfo.amountPaid,
+            tableNumber: order.table_number,
+            order: updatedOrder,
+          });
+          emitPosEvent(storeIdStr, 'pos:order_status_updated', {
+            orderId: order._id.toString(),
+            orderCode: order.order_code,
+            paymentStatus: 'COMPLETED',
+          });
+        }
+
+        return {
+          orderId: order._id.toString(),
+          orderCode: order.order_code,
+          paymentStatus: 'COMPLETED',
+          paymentMethod: order.payment_method,
+          finalAmount: order.final_amount,
+          paidAt,
+          createdAt: order.created_at,
+          voidReason: order.void_reason,
+          customerIp: order.customer_ip,
+          deviceName: order.device_name,
+        };
+      }
+    }
+
     return {
       orderId: order._id.toString(),
       orderCode: order.order_code,
@@ -79,6 +136,8 @@ export class OrderStatusService {
       paidAt: order.paid_at,
       createdAt: order.created_at,
       voidReason: order.void_reason,
+      customerIp: order.customer_ip,
+      deviceName: order.device_name,
     };
   }
 

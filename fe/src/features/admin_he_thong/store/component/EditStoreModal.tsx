@@ -6,11 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   FiMapPin,
   FiPhone,
-  FiCrosshair,
+  FiMail,
   FiX,
   FiCheck,
   FiClock,
-  FiRefreshCw,
   FiPercent,
   FiEdit2,
 } from "react-icons/fi";
@@ -77,6 +76,7 @@ export const EditStoreModal: React.FC<EditStoreModalProps> = ({ store, isOpen, o
         store_code: store.store_code,
         address: store.address,
         phone: store.phone || "",
+        email: store.email || "",
         image_url: store.image_url || "",
         latitude: store.latitude,
         longitude: store.longitude,
@@ -267,39 +267,7 @@ export const EditStoreModal: React.FC<EditStoreModalProps> = ({ store, isOpen, o
             onChange={(url) => setValue("image_url", url, { shouldDirty: true })}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Địa chỉ thực tế lấy từ GPS */}
-            <div className="sm:col-span-2 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                  <span>Địa chỉ cụ thể</span>
-                  <span className="text-rose-500">*</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => handleResolveAddressFromCoords()}
-                  disabled={isResolvingAddress || isLocating}
-                  className="text-[11px] font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-[#efe9de] hover:underline flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                  title="Giải mã lại địa chỉ từ tọa độ GPS hiện tại"
-                >
-                  <FiRefreshCw className={`w-3 h-3 text-stone-400 dark:text-stone-400 ${isResolvingAddress ? "animate-spin" : ""}`} />
-                  <span>{isResolvingAddress ? "Đang lấy..." : "Cập nhật GPS"}</span>
-                </button>
-              </div>
-
-              <div className="relative">
-                <input
-                  {...register("address")}
-                  placeholder="Địa chỉ chi nhánh..."
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 text-xs sm:text-sm text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
-                />
-                <FiMapPin className="absolute left-3 top-3.5 w-3.5 h-3.5 text-stone-400 dark:text-stone-400" />
-              </div>
-              {errors.address && (
-                <p className="text-xs text-rose-500">{errors.address.message}</p>
-              )}
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Số điện thoại */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-stone-700 dark:text-stone-300">
@@ -314,108 +282,88 @@ export const EditStoreModal: React.FC<EditStoreModalProps> = ({ store, isOpen, o
                 <FiPhone className="absolute left-3 top-3.5 w-3.5 h-3.5 text-stone-400 dark:text-stone-400" />
               </div>
             </div>
+
+            {/* Email chi nhánh */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                Email chi nhánh
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  {...register("email")}
+                  placeholder="VD: cn1@gocaphe.vn"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 text-xs sm:text-sm text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
+                />
+                <FiMail className="absolute left-3 top-3.5 w-3.5 h-3.5 text-stone-400 dark:text-stone-400" />
+              </div>
+              {errors.email && (
+                <p className="text-xs text-rose-500">{errors.email.message}</p>
+              )}
+            </div>
           </div>
 
-          {/* Vùng GPS & Geofence */}
+          {/* Địa chỉ & Vùng GPS (Chỉ xem - chỉnh sửa tại Cấu Hình Check-in) */}
           <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-stone-900 dark:text-[#efe9de] flex items-center gap-1.5">
-                <FiMapPin className="w-3.5 h-3.5 text-stone-400 dark:text-stone-400" /> Tọa độ định vị GPS &amp; Bán kính
+                <FiMapPin className="w-3.5 h-3.5 text-stone-400 dark:text-stone-400" /> Địa chỉ, Tọa độ GPS &amp; Bán kính
               </span>
-              <button
-                type="button"
-                onClick={handleGetCurrentLocation}
-                disabled={isLocating || isResolvingAddress}
-                className="text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#1c1a17] text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <FiCrosshair className={`w-3.5 h-3.5 text-stone-400 dark:text-stone-400 ${isLocating ? "animate-spin" : ""}`} />
-                <span>{isLocating ? "Đang dò..." : "Lấy vị trí hiện tại"}</span>
-              </button>
+              <span className="text-[11px] text-stone-400">Chỉnh sửa tại Cấu Hình Check-in</span>
+            </div>
+
+            <div className="px-3 py-2 rounded-xl bg-stone-100/80 dark:bg-[#1c1a17]/70 border border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300">
+              {store.address}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-[11px] text-stone-500 dark:text-stone-400">Vĩ độ (Latitude)</label>
-                <input
-                  type="number"
-                  step="any"
-                  {...register("latitude", { valueAsNumber: true })}
-                  onBlur={(e) => {
-                    const lat = Number(e.target.value);
-                    const lon = Number(watch("longitude"));
-                    if (lat && lon && !isNaN(lat) && !isNaN(lon)) {
-                      handleResolveAddressFromCoords(lat, lon);
-                    }
-                  }}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1c1a17] border border-stone-200 dark:border-stone-800 text-xs text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none font-mono"
-                />
+                <div className="w-full px-3 py-2 rounded-lg bg-stone-100/80 dark:bg-[#1c1a17]/70 border border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 font-mono">
+                  {store.latitude}
+                </div>
               </div>
 
               <div>
                 <label className="text-[11px] text-stone-500 dark:text-stone-400">Kinh độ (Longitude)</label>
-                <input
-                  type="number"
-                  step="any"
-                  {...register("longitude", { valueAsNumber: true })}
-                  onBlur={(e) => {
-                    const lat = Number(watch("latitude"));
-                    const lon = Number(e.target.value);
-                    if (lat && lon && !isNaN(lat) && !isNaN(lon)) {
-                      handleResolveAddressFromCoords(lat, lon);
-                    }
-                  }}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1c1a17] border border-stone-200 dark:border-stone-800 text-xs text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none font-mono"
-                />
+                <div className="w-full px-3 py-2 rounded-lg bg-stone-100/80 dark:bg-[#1c1a17]/70 border border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 font-mono">
+                  {store.longitude}
+                </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-stone-500 dark:text-stone-400">Bán kính check-in (Mét)</label>
-                <select
-                  {...register("geofence_radius_meters", { valueAsNumber: true })}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1c1a17] border border-stone-200 dark:border-stone-800 text-xs text-stone-900 dark:text-[#efe9de] font-medium focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
-                >
-                  <option value={30}>30 mét (Chặt chẽ)</option>
-                  <option value={50}>50 mét (Tiêu chuẩn)</option>
-                  <option value={100}>100 mét (Khuyến nghị)</option>
-                  <option value={200}>200 mét (Mặt bằng rộng)</option>
-                  <option value={500}>500 mét (Khuôn viên lớn)</option>
-                  <option value={1000}>1000 mét (Bán kính mở)</option>
-                </select>
+                <label className="text-[11px] text-stone-500 dark:text-stone-400">Bán kính check-in</label>
+                <div className="w-full px-3 py-2 rounded-lg bg-stone-100/80 dark:bg-[#1c1a17]/70 border border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 font-mono">
+                  {store.geofence_radius_meters} mét
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Cấu hình khung thời gian & Trạng thái hoạt động */}
+          {/* Cấu hình khung thời gian (Chỉ xem - chỉnh sửa tại Cấu Hình Check-in) & Trạng thái hoạt động */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                 <FiClock className="w-3.5 h-3.5 text-stone-400 dark:text-stone-400" /> Trước ca (Phút)
               </label>
-              <select
-                {...register("allowed_checkin_before_minutes", { valueAsNumber: true })}
-                className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 text-xs text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
+              <div
+                className="w-full px-3 py-2 rounded-xl bg-stone-100/80 dark:bg-[#25221e]/70 border border-stone-200 dark:border-stone-800 text-xs font-mono font-semibold text-stone-700 dark:text-stone-300 select-none"
+                title="Chỉnh sửa tại trang Cấu Hình Check-in"
               >
-                <option value={15}>15 phút</option>
-                <option value={30}>30 phút (Mặc định)</option>
-                <option value={45}>45 phút</option>
-                <option value={60}>60 phút</option>
-                <option value={90}>90 phút</option>
-              </select>
+                {store.allowed_checkin_before_minutes ?? 30} phút
+              </div>
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                 <FiClock className="w-3.5 h-3.5 text-stone-400 dark:text-stone-400" /> Sau ca (Phút)
               </label>
-              <select
-                {...register("allowed_checkin_after_minutes", { valueAsNumber: true })}
-                className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-[#25221e] border border-stone-200 dark:border-stone-800 text-xs text-stone-900 dark:text-[#efe9de] focus:border-stone-400 dark:focus:border-stone-600 focus:outline-none"
+              <div
+                className="w-full px-3 py-2 rounded-xl bg-stone-100/80 dark:bg-[#25221e]/70 border border-stone-200 dark:border-stone-800 text-xs font-mono font-semibold text-stone-700 dark:text-stone-300 select-none"
+                title="Chỉnh sửa tại trang Cấu Hình Check-in"
               >
-                <option value={15}>15 phút</option>
-                <option value={30}>30 phút (Mặc định)</option>
-                <option value={60}>60 phút</option>
-                <option value={120}>120 phút</option>
-              </select>
+                {store.allowed_checkin_after_minutes ?? 30} phút
+              </div>
             </div>
 
             <div className="space-y-1">

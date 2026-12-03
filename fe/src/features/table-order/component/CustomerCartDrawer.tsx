@@ -22,6 +22,7 @@ interface CustomerCartDrawerProps {
   tableName: string;
   isSubmitting: boolean;
   distanceMeters?: number;
+  vatRate?: number;
   onUpdateQuantity: (index: number, newQty: number) => void;
   onRemoveItem: (index: number) => void;
   onSubmitOrder: (
@@ -36,6 +37,7 @@ export const CustomerCartDrawer: React.FC<CustomerCartDrawerProps> = ({
   tableName,
   isSubmitting,
   distanceMeters,
+  vatRate = 0,
   onUpdateQuantity,
   onRemoveItem,
   onSubmitOrder,
@@ -258,18 +260,30 @@ export const CustomerCartDrawer: React.FC<CustomerCartDrawerProps> = ({
               </div>
 
               {/* Total Calculation */}
-              <div className="p-3 rounded-xl bg-[#12141a] border border-[#212532] space-y-1">
-                <div className="flex items-center justify-between text-xs text-[#a0a5b5]">
-                  <span>Tạm tính ({totalQuantity} món)</span>
-                  <span className="font-mono">{totalAmount.toLocaleString('vi-VN')} đ</span>
-                </div>
-                <div className="flex items-center justify-between text-sm font-black text-white pt-1 border-t border-[#212532]">
-                  <span>Tổng tiền thanh toán</span>
-                  <span className="text-[#d4af37] font-mono text-base">
-                    {totalAmount.toLocaleString('vi-VN')} đ
-                  </span>
-                </div>
-              </div>
+              {(() => {
+                const vatAmount = vatRate > 0 ? Math.round((totalAmount * vatRate) / 100) : 0;
+                const finalPayable = totalAmount + vatAmount;
+                return (
+                  <div className="p-3 rounded-xl bg-[#12141a] border border-[#212532] space-y-1">
+                    <div className="flex items-center justify-between text-xs text-[#a0a5b5]">
+                      <span>Tạm tính ({totalQuantity} món)</span>
+                      <span className="font-mono">{totalAmount.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    {vatAmount > 0 && (
+                      <div className="flex items-center justify-between text-xs text-[#a0a5b5]">
+                        <span>Thuế VAT ({vatRate}%)</span>
+                        <span className="font-mono">+{vatAmount.toLocaleString('vi-VN')} đ</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-sm font-black text-white pt-1 border-t border-[#212532]">
+                      <span>Tổng tiền thanh toán</span>
+                      <span className="text-[#d4af37] font-mono text-base">
+                        {finalPayable.toLocaleString('vi-VN')} đ
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Confirm Button */}
               <button
